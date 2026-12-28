@@ -24,7 +24,7 @@ type Store = {
   create<K extends Kind>(kind: K, data: unknown): Promise<Item<K>>;
   update<K extends Kind>(item: Item<K>, data: DataOf[K] | unknown): Promise<Item<K>>;
   remove(item: Item): Promise<void>;
-  importItems(items: unknown): Promise<{ added: number; skipped: number }>;
+  importItems(items: unknown): Promise<{ added: number; updated: number; skipped: number }>;
   uploadPhoto(blob: Blob): Promise<string>;
   history(item?: string, before?: number): Promise<HistoryEntry[]>;
 };

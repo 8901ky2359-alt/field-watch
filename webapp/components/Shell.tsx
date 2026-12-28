@@ -107,7 +107,7 @@ function Setup() {
   );
 }
 
-/** データファイルを読み込む。すでにある項目は変えずに、足りないものだけ追加する */
+/** データファイルを読み込む。自分たちで書きかえた内容は、そのまま残る */
 export function ImportFile() {
   const s = useStore();
   const [error, setError] = useState('');
@@ -121,9 +121,9 @@ export function ImportFile() {
             if (!file) return;
             setBusy(true); setError('');
             try {
-              let body; try { body = JSON.parse(await file.text()); } catch { throw new Error('このファイルは読み込めません。blocky-seed.json を選んでください'); }
+              let body; try { body = JSON.parse(await file.text()); } catch { throw new Error('このファイルは読み込めません。受け取った .json ファイルを選んでください'); }
               const r = await s.importItems(body?.items);
-              s.notify(r.added ? `${r.added}件を登録しました` : '新しいデータはありませんでした'); setBusy(false);
+              s.notify(r.added || r.updated ? `${r.added}件を追加、${r.updated}件を更新しました` : '新しいデータはありませんでした'); setBusy(false);
             } catch (err) { setError((err as Error).message); setBusy(false); }
           }} />
         </label>

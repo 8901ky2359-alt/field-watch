@@ -79,26 +79,55 @@ export async function listHistory(db, itemId, before) {
   return results.map((r) => ({ id: r.id, itemId: r.item_id, kind: r.kind, action: r.action, title: r.title, changes: JSON.parse(r.changes), by: r.by, at: r.at }));
 }
 
-/** 初期データの読み込み。既にある id（削除済みを含む）は上書きしないので、何度実行しても安全。 */
+/**
+ * データファイルの読み込み。無い項目は追加し、削除済みの項目は戻さない。
+ * from（前に配ったファイルの内容。複数版なら配列）が付いた項目だけ、その後だれも変えていない欄を新しい内容にする。
+ * 人が書きかえた欄はそのまま残すので、何度実行しても安全。
+ */
 export async function importItems(db, items, by) {
   if (!Array.isArray(items) || !items.length || items.length > 1000) throw new HttpError(400, 'bad_import', 'BLOCKYのデータファイルではないようです');
   const seen = new Set();
   const rows = items.map((it, i) => {
     if (!it || typeof it.id !== 'string' || !/^[\w-]{1,80}$/.test(it.id) || seen.has(it.id)) throw new HttpError(422, 'invalid', `${i + 1}件目のIDが正しくありません`);
     seen.add(it.id);
-    const { data, errors } = validate(it.kind, it.data);
-    if (errors) throw new HttpError(422, 'invalid', `${i + 1}件目（${it.id}）に誤りがあります: ${Object.entries(errors).map((e) => e.join(' ')).join('、')}`);
-    return { id: it.id, kind: it.kind, data };
+    const ok = (input) => {
+      const { data, errors } = validate(it.kind, input);
+      if (errors) throw new HttpError(422, 'invalid', `${i + 1}件目（${it.id}）に誤りがあります: ${Object.entries(errors).map((e) => e.join(' ')).join('、')}`);
+      return data;
+    };
+    return { id: it.id, kind: it.kind, data: ok(it.data), from: it.from == null ? null : [it.from].flat().map(ok) };
   });
   const now = new Date().toISOString();
-  const res = await db.prepare(
-    `INSERT OR IGNORE INTO portal_items (id, kind, data, created_at, updated_at, updated_by)
-     SELECT json_extract(value, '$.id'), json_extract(value, '$.kind'), json_extract(value, '$.data'), ?2, ?2, ?3 FROM json_each(?1)`
-  ).bind(JSON.stringify(rows), now, by).run();
-  const added = res.meta.changes;
+  const current = new Map(rows.some((r) => r.from) ? (await listItems(db)).map((i) => [i.id, i]) : []);
+  const statements = [], updates = [];
+  for (const { id, kind, data, from } of rows) {
+    const item = current.get(id);
+    if (!from || item?.kind !== kind) continue;
+    const cur = validate(kind, item.data).data ?? item.data; // 後から増えた欄を補ってから比べる
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const next = { ...cur };
+    for (const field of Object.keys(data)) if (from.some((f) => same(f[field], cur[field]))) next[field] = data[field];
+    // 欄ごとに混ぜた結果が決まりに合わないとき（例：決定済みなのに決定内容が空）は、今の内容を優先する
+    if (same(next, cur) || validate(kind, next).errors) continue;
+    const changes = diff(cur, next);
+    updates.push(statements.length);
+    statements.push(
+      db.prepare('UPDATE portal_items SET data = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE id = ? AND version = ? AND deleted = 0').bind(JSON.stringify(next), now, by, id, item.version),
+      db.prepare(HISTORY).bind(id, kind, 'update', titleOf(next), JSON.stringify(changes), by, now),
+    );
+  }
+  const res = await db.batch([
+    db.prepare(
+      `INSERT OR IGNORE INTO portal_items (id, kind, data, created_at, updated_at, updated_by)
+       SELECT json_extract(value, '$.id'), json_extract(value, '$.kind'), json_extract(value, '$.data'), ?2, ?2, ?3 FROM json_each(?1)`
+    ).bind(JSON.stringify(rows.map(({ id, kind, data }) => ({ id, kind, data }))), now, by),
+    ...statements,
+  ]);
+  const added = res[0].meta.changes;
+  const updated = updates.filter((i) => res[i + 1].meta.changes === 1).length;
   if (added) {
     await db.prepare('INSERT INTO portal_history (item_id, kind, action, title, by, at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind('import', 'import', 'import', `データを読み込み（${added}件）`, by, now).run();
   }
-  return { added, skipped: rows.length - added };
+  return { added, updated, skipped: rows.length - added - updated };
 }

@@ -73,9 +73,30 @@ test('写真の保存と、旧アプリの写真が見えないこと', async ()
 test('読み込みは何度実行しても重複しない', async () => {
   const id = `import-${Date.now()}`;
   const items = [{ id, kind: 'task', data: task().data }];
-  assert.deepEqual((await api('/api/import', 'POST', { items })).body, { added: 1, skipped: 0 });
-  assert.deepEqual((await api('/api/import', 'POST', { items })).body, { added: 0, skipped: 1 });
+  assert.deepEqual((await api('/api/import', 'POST', { items })).body, { added: 1, updated: 0, skipped: 0 });
+  assert.deepEqual((await api('/api/import', 'POST', { items })).body, { added: 0, updated: 0, skipped: 1 });
   assert.equal((await api('/api/import', 'POST', { items: [{ id: 'x', kind: 'task', data: {} }] })).status, 422);
+});
+
+test('読み込みは、人が変えた欄を残して更新する', async () => {
+  const id = `merge-${Date.now()}`;
+  const v0 = task({ due: '2027-01-31', note: '最初' }).data, v1 = { ...v0, due: '2027-01-20' };
+  const v2 = { ...v1, title: '新しい題名', due: '2027-02-01', status: '確認待ち', note: '新しいメモ' };
+  const load = (data, from) => api('/api/import', 'POST', { items: [{ id, kind: 'task', data, ...(from && { from }) }] });
+  const get = async () => (await api('/api/state')).body.items.find((i) => i.id === id);
+  await load(v0);
+  assert.equal((await load(v2)).body.updated, 0); // from がなければ変えない
+  const item = await get();
+  await api(`/api/items/${id}`, 'PUT', { data: { ...item.data, status: '完了', note: '人のメモ' }, version: item.version });
+  assert.deepEqual((await load(v2, [v1, v0])).body, { added: 0, updated: 1, skipped: 0 });
+  const { data, version } = await get();
+  assert.deepEqual([data.title, data.due, data.status, data.note], ['新しい題名', '2027-02-01', '完了', '人のメモ']);
+  assert.deepEqual((await load(v2, [v1, v0])).body, { added: 0, updated: 0, skipped: 1 }); // 2回目は何も変えない
+  assert.equal((await api(`/api/history?item=${id}`)).body.history[0].changes.length, 2);
+  await api(`/api/items/${id}?version=${version}`, 'DELETE');
+  await load(v2, [v1, v0]);
+  assert.equal(await get(), undefined); // 削除したものは戻さない
+  assert.equal((await load(v2, [{ title: '' }])).status, 422);
 });
 
 test('コードの間違いが続くと一時的に止める', async () => {

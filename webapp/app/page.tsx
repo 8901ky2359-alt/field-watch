@@ -49,7 +49,7 @@ export default function Roadmap() {
         </>}
       </header>
 
-      {!steps.length && <section className="panel space-y-3"><h2 className="text-xl font-bold">ロードマップのデータを追加してください</h2><p>新しい blocky-seed.json を選ぶと、ここにロードマップが表示されます。今あるデータは変わりません。</p><ImportFile /></section>}
+      {!steps.length && <section className="panel space-y-3"><h2 className="text-xl font-bold">ロードマップのデータを追加してください</h2><p>受け取ったデータファイルを選ぶと、ここにロードマップが表示されます。自分たちで書きかえた内容は残ります。</p><ImportFile /></section>}
 
       {steps.length > 0 && (
         <section aria-label="ロードマップ" className="!mt-10">
