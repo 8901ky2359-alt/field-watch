@@ -1,5 +1,6 @@
 import type { Item } from '@/lib/kinds';
 import { artFor, Scene, Thumb } from './Art';
+import { Photo, photoFor } from './Photo';
 import { Badge, Lines, More, parseBlocks } from './ui';
 
 const FLAGS: Record<string, string> = { 日本: '🇯🇵', アメリカ: '🇺🇸', 'UAE（ドバイ）': '🇦🇪', シンガポール: '🇸🇬', オーストラリア: '🇦🇺', スイス: '🇨🇭', イギリス: '🇬🇧', フランス: '🇫🇷' };
@@ -21,7 +22,7 @@ export default function SectionView({ item, onEdit }: { item: Item<'section'>; o
       <div className="mb-3 flex flex-wrap items-center gap-x-3"><h2 className="text-xl font-bold">{title}</h2><Badge>{certainty}</Badge><button className="btn-text -my-2 ml-auto" onClick={onEdit}>編集</button></div>
       {layout === 'cards' ? (
         <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 xl:grid-cols-3" role="group" aria-label={title} tabIndex={0}>
-          {blocks.map((b, i) => <div key={i} className="w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl bg-card sm:w-auto"><Scene name={art(b.heading, i)} /><div className="p-4">{b.heading && <h3 className="mb-1 text-[17px] font-bold text-forest">{b.heading}</h3>}<Brief lines={b.lines} /></div></div>)}
+          {blocks.map((b, i) => <div key={i} className="w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl bg-card sm:w-auto">{/商品/.test(title) ? <Photo name={photoFor(b.heading.replace(/BLOCKY/i, ''))} className="aspect-[4/3] w-full mix-blend-multiply" /> : <Scene name={art(b.heading, i)} />}<div className="p-4">{b.heading && <h3 className="mb-1 text-[17px] font-bold text-forest">{b.heading}</h3>}<Brief lines={b.lines} /></div></div>)}
         </div>
       ) : layout === 'timeline' ? (
         <ol className="grid grid-cols-1 gap-3 lg:grid-cols-3">

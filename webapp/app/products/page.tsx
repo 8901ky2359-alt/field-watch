@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { artFor, Scene } from '@/components/Art';
 import { useForm } from '@/components/ItemForm';
+import { Photo, photoFor } from '@/components/Photo';
 import { AddButton, Badge, Chevron, Empty, Lines, PageHead } from '@/components/ui';
 import { yen } from '@/lib/format';
 import { photoUrl } from '@/lib/image';
@@ -29,7 +29,7 @@ export default function Products() {
           ];
           return (
             <li key={p.id} className="overflow-hidden rounded-2xl bg-card">
-              {!d.photos.length ? <div className="relative"><Scene name={artFor(d.name, 'block')} /><span className="absolute bottom-2 right-2 rounded-full bg-white/85 px-2.5 text-xs leading-6 text-ink-soft">イメージ図</span></div> : (
+              {!d.photos.length ? <div className="relative"><Photo name={photoFor(d.name.replace(/BLOCKY/i, ''))} className="aspect-[4/3] w-full mix-blend-multiply" /><span className="absolute bottom-2 right-2 rounded-full bg-white/85 px-2.5 text-xs leading-6 text-ink-soft">完成イメージ</span></div> : (
                 <div className="flex snap-x snap-mandatory overflow-x-auto bg-paper" tabIndex={0} role="group" aria-label={`${d.name}の写真`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {d.photos.map((k, i) => <img key={k} src={photoUrl(k)} alt={`${d.name} 写真${i + 1}`} loading="lazy" className="aspect-[3/2] w-full shrink-0 snap-center object-cover" />)}
