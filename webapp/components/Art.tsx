@@ -80,7 +80,7 @@ export const Thumb = ({ name, className = 'h-12 w-12 rounded-xl' }: { name: ArtN
 );
 
 /** 横長の絵。後ろに山並みを置く */
-export const Scene = ({ name, className = 'aspect-[2/1] w-full', label }: { name: ArtName; className?: string; label?: string }) => (
+export const Scene = ({ name, className = 'aspect-[2/1] max-h-[230px] w-full', label }: { name: ArtName; className?: string; label?: string }) => (
   <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={`block ${className}`} style={{ background: ART[name][0] }}>
     <path d="M0 150L60 104 110 132 170 92 240 134 310 98 400 140V200H0z" fill={C.g4} opacity=".35" />
     <path d="M0 166q100-22 200-8t200-4v46H0z" fill={C.g3} opacity=".28" />
