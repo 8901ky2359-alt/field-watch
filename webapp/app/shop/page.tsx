@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Block3D from '@/components/Block3D';
+import Block3D, { WOODS, type Wood } from '@/components/Block3D';
 import { Photo, photoFor, type PhotoName } from '@/components/Photo';
 import { photoUrl } from '@/lib/image';
 import type { Product } from '@/lib/kinds';
@@ -12,10 +12,15 @@ const price = (p: Product) => (p.price == null ? '価格はお問い合わせ' :
 const pic = (p: Product): PhotoName => photoFor(p.name.replace(/BLOCKY/i, ''), 'original');
 const Big = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => <h2 className={`text-[34px] font-bold leading-[1.2] tracking-tight sm:text-[52px] ${className}`}>{children}</h2>;
 
+// 産地や強さはまだ確かめていないので、ここでは言い切らない
+const LEAD: Record<Wood, string> = { rings: '秋田杉の年輪を、そのままに。', hinoki: '檜の香りを、いつもそばに。', clt: '板を縦横に重ねた、木のもよう。' };
+
 export default function Shop() {
   const products = useItems('product').map((p) => p.data).filter((p) => p.status !== '停止');
   const { notify } = useStore();
   const [word, setWord] = useState('WELCOME');
+  const [wood, setWood] = useState<Wood>('rings');
+  const Pick = ({ label }: { label: string }) => <div role="group" aria-label={label} className="mx-auto flex w-fit gap-1 rounded-full bg-card p-1">{(Object.keys(WOODS) as Wood[]).map((w) => <button key={w} aria-pressed={wood === w} className={`min-h-[44px] min-w-[84px] rounded-full px-4 text-[16px] font-medium ${wood === w ? 'bg-white text-wood-dark shadow-sm' : 'text-ink-soft'}`} onClick={() => setWood(w)}>{WOODS[w].label}</button>)}</div>;
   const buy = () => notify('見本のページなので、まだ注文はできません');
   const Buy = ({ children = '購入する' }: { children?: React.ReactNode }) => <button className="inline-flex min-h-[46px] shrink-0 items-center whitespace-nowrap rounded-full bg-wood-dark px-6 text-[17px] font-medium text-white hover:bg-forest-dark" onClick={buy}>{children}</button>;
   return (
@@ -27,11 +32,12 @@ export default function Shop() {
       </header>
 
       <section className="overflow-hidden px-5 pt-6 text-center sm:pt-12">
-        <h1 className="text-[44px] font-bold leading-[1.1] tracking-tight sm:text-[84px]">ひとつの杉。<br />無限の使い方。</h1>
-        <p className="mt-4 text-[19px] text-ink-soft sm:text-2xl">秋田の木から生まれた、ヨガブロック。</p>
+        <h1 className="text-[44px] font-bold leading-[1.1] tracking-tight sm:text-[84px]">ひとつの木。<br />無限の使い方。</h1>
+        <p className="mt-4 text-[19px] text-ink-soft sm:text-2xl">{LEAD[wood]}</p>
         <div className="mt-6 flex justify-center gap-3"><Buy /><a href="#wood" className="inline-flex min-h-[46px] items-center px-3 text-[17px] text-wood-dark hover:underline">さらに詳しく ›</a></div>
-        <Block3D className="-mx-5 mt-1 h-[42vh] min-h-[290px] max-h-[600px] sm:h-[56vh]"><Photo name="hero" eager className="h-full w-full !object-contain" /></Block3D>
-        <p className="pb-2 text-[15px] text-ink-soft">横になぞると、回ります。</p>
+        <Block3D wood={wood} className="-mx-5 mt-1 h-[38vh] min-h-[270px] max-h-[600px] sm:h-[52vh]" />
+        <Pick label="ブロックの種類" />
+        <p className="pb-2 pt-2 text-[15px] text-ink-soft">ブロックを横になぞると、回ります。</p>
       </section>
 
       <section id="lineup" className="scroll-mt-16 py-16">
@@ -58,9 +64,10 @@ export default function Shop() {
       <section id="name" className="scroll-mt-16 px-5 py-20 text-center">
         <Big>あなたの言葉を、<br />木に刻む。</Big>
         <p className="mt-4 text-[17px] text-ink-soft">文字を入れて、仕上がりを見てみましょう。</p>
-        <Block3D word={word} className="-mx-5 mt-2 h-[300px] sm:mx-auto sm:h-[420px] sm:max-w-3xl"><Photo name="plain" className="h-full w-full !object-contain" /></Block3D>
+        <Block3D wood={wood} word={word} className="-mx-5 mt-2 h-[300px] sm:mx-auto sm:h-[420px] sm:max-w-3xl" />
+        <Pick label="刻む木の種類" />
         <p aria-live="polite" className="sr-only">刻印：{word}</p>
-        <label className="mx-auto block max-w-sm text-left text-[15px] text-ink-soft">刻印する文字（12文字まで）<input className="field mt-1 text-center text-lg" maxLength={12} value={word} onChange={(e) => setWord(e.target.value)} /></label>
+        <label className="mx-auto mt-4 block max-w-sm text-left text-[15px] text-ink-soft">刻印する文字（12文字まで）<input className="field mt-1 text-center text-lg" maxLength={12} value={word} onChange={(e) => setWord(e.target.value)} /></label>
         <div className="mt-4 flex flex-wrap justify-center gap-2">{['WELCOME', 'いらっしゃいませ', '和', 'NAMASTE'].map((w) => <button key={w} className="btn rounded-full" onClick={() => setWord(w)}>{w}</button>)}</div>
       </section>
 
