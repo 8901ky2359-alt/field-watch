@@ -1,0 +1,16 @@
+// 完成イメージ。寸法 120×70×240mm のブロックを3DCGで描いたもので、実物の写真ではない。
+export const PHOTOS = {
+  hero: '杉のブロック', original: '杉のヨガブロック', signature: 'WELCOMEと刻印した杉のブロック', plain: '刻印する前の杉のブロック', duo: '2つ重ねた杉のブロック', living: '杉のスツールと小物', art: '一枚板のテーブル',
+  grain: '杉の木目', box: '箱に入った杉のブロック', yoga: '朝の光が入る部屋と、ヨガマットの上のブロック', hotel: '一枚板のテーブルと刻印入りのブロックを置いたロビー', studio: 'ブロックを並べたヨガスタジオ', craft: '工房の作業台で削られる杉',
+} as const;
+export type PhotoName = keyof typeof PHOTOS;
+const RULES: [RegExp, PhotoName][] = [
+  [/刻印|SIGNATURE|名入れ/i, 'signature'], [/スタジオ/, 'studio'], [/ホテル|空間|ロビー/, 'hotel'], [/DUO|セット/i, 'duo'], [/LIVING|小型家具/i, 'living'],
+  [/職人|工房|つくる|作る|木材屋/, 'craft'], [/箱|届|贈|送/, 'box'], [/家具|作品|ART|一枚板/i, 'art'], [/ヨガ|朝|暮らし|使う/, 'yoga'], [/杉|木目|素材/, 'grain'],
+];
+export const photoFor = (text: string, or: PhotoName = 'original') => RULES.find(([re]) => re.test(text))?.[1] ?? or;
+
+export const Photo = ({ name, className = '', eager }: { name: PhotoName; className?: string; eager?: boolean }) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src={`/img/${name}.webp`} alt={PHOTOS[name]} loading={eager ? 'eager' : 'lazy'} decoding="async" className={`object-cover ${className}`} />
+);

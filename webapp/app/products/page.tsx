@@ -28,7 +28,7 @@ export default function Products() {
             ['製造元・職人', d.maker], ['木材', d.wood], ['サイズ', d.size], ['重量', d.weight],
           ];
           return (
-            <li key={p.id} className="overflow-hidden rounded-2xl bg-white">
+            <li key={p.id} className="overflow-hidden rounded-2xl bg-card">
               {!d.photos.length ? <div className="relative"><Scene name={artFor(d.name, 'block')} /><span className="absolute bottom-2 right-2 rounded-full bg-white/85 px-2.5 text-xs leading-6 text-ink-soft">イメージ図</span></div> : (
                 <div className="flex snap-x snap-mandatory overflow-x-auto bg-paper" tabIndex={0} role="group" aria-label={`${d.name}の写真`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}

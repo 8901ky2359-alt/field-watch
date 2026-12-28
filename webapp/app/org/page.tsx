@@ -18,7 +18,7 @@ export default function Org() {
   const Card = ({ m, small }: { m: Item<'member'>; small?: boolean }) => {
     const duties = m.data.duties.split('\n').filter(Boolean), show = duties.length > 5 ? 4 : 5;
     return (
-      <button onClick={() => form.open({ kind: 'member', item: m })} className="flex h-full w-full flex-col items-stretch justify-start overflow-hidden rounded-2xl bg-white text-left hover:bg-forest-pale">
+      <button onClick={() => form.open({ kind: 'member', item: m })} className="flex h-full w-full flex-col items-stretch justify-start overflow-hidden rounded-2xl bg-card text-left hover:bg-forest-pale">
         {m.data.photos?.length ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl(m.data.photos[0])} alt={m.data.name} loading="lazy" className="aspect-[2/1] w-full object-cover" /> : <Scene name={pic(m)} />}
         <span className={small ? 'p-3' : 'p-4'}>
           <span className={`block font-bold leading-snug ${small ? 'text-[15px]' : 'text-xl'}`}>{m.data.name}</span>

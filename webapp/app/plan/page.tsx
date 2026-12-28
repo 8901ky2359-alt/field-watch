@@ -15,7 +15,7 @@ export default function Plan() {
   const list = all.filter((s) => (s.data.tab || 'その他') === tab);
   return (
     <>
-      <PageHead title="事業計画" art="goal"><button className="btn" onClick={() => form.open({ kind: 'section', preset: { page: 'plan', tab, order: 900 } })}>項目を追加</button></PageHead>
+      <PageHead title="くわしい事業計画" art="goal"><button className="btn" onClick={() => form.open({ kind: 'section', preset: { page: 'plan', tab, order: 900 } })}>項目を追加</button></PageHead>
       <div className="-mx-4 mb-5 flex gap-x-6 overflow-x-auto border-b px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:mb-7 border-line" role="group" aria-label="事業計画の分類">
         {tabs.map((t) => <button key={t} aria-pressed={t === tab} onClick={() => setTab(t)} className={`min-h-[46px] shrink-0 border-b-[3px] text-[15px] ${t === tab ? 'border-wood font-bold text-forest' : 'border-transparent text-ink-soft hover:text-ink'}`}>{t}</button>)}
       </div>

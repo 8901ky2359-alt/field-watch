@@ -6,15 +6,16 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { ErrorText, Modal } from './ui';
 
-const TABS = [['/', 'ホーム'], ['/tasks/', 'やること'], ['/write/', '文章'], ['/more/', 'その他']] as const;
+const TABS = [['/', '計画'], ['/tasks/', 'やること'], ['/money/', 'お金'], ['/shop/', 'お店'], ['/more/', 'その他']] as const;
 export const MORE = [
-  ['話し合う', [['/meeting/', '打ち合わせ', 'talk'], ['/decisions/', '決めること', 'contract'], ['/questions/', '質問', 'question'], ['/meetings/', '議事録・更新履歴', 'book']]],
-  ['商品とお金', [['/products/', '商品', 'block'], ['/flow/', 'お金と販売の流れ', 'money'], ['/simulator/', '収益シミュレーター', 'chart']]],
-  ['事業のこと', [['/org/', 'チーム', 'people'], ['/plan/', '事業計画', 'goal']]],
+  ['話し合う・伝える', [['/write/', '文章をつくる', 'letter'], ['/meeting/', '打ち合わせ', 'talk'], ['/decisions/', '決めること', 'contract'], ['/questions/', '質問', 'question'], ['/meetings/', '議事録・更新履歴', 'book']]],
+  ['商品とお金', [['/products/', '商品', 'block'], ['/flow/', 'お金と販売の流れ', 'money'], ['/simulator/', 'くわしい試算', 'chart']]],
+  ['事業のこと', [['/org/', 'チーム', 'people'], ['/plan/', 'くわしい事業計画', 'book']]],
 ] as const;
 
 const ICON: Record<string, string> = {
-  '/': 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', '/tasks/': 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6', '/write/': 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', '/more/': 'M5 12h.01M12 12h.01M19 12h.01',
+  '/': 'M5 5h.01M5 12h.01M5 19h.01M10 5h10M10 12h10M10 19h10', '/tasks/': 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6', '/money/': 'M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 7l3.5 5 3.5-5M12 12v5.5M9 12.5h6M9 15h6',
+  '/shop/': 'M5 8h14l1 13H4zM8.5 8V7a3.5 3.5 0 017 0v1', '/more/': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
 };
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -22,7 +23,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const s = useStore();
   const here = path.replace(/\/?$/, '/');
   const isTab = TABS.some(([h]) => h === here);
-  const side = (href: string, label: string) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined} className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] ${here === href ? 'bg-forest font-semibold text-white' : 'hover:bg-[#e3e7e1]'}`}>{ICON[href] && <Icon d={ICON[href]} />}{label}</Link>;
+  const side = (href: string, label: string) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined} className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] ${here === href ? 'bg-forest font-semibold text-white' : 'hover:bg-[#efeae3]'}`}>{ICON[href] && <Icon d={ICON[href]} />}{label}</Link>;
 
   return (
     <div className="lg:grid lg:min-h-screen lg:grid-cols-[240px_minmax(0,1fr)]">
@@ -30,7 +31,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <aside className="hidden border-r border-line lg:block">
         <nav aria-label="メイン" className="sticky top-0 h-screen overflow-y-auto px-3 py-7">
           <p className="mb-5 px-3 text-xl font-bold tracking-[.16em] text-forest">BLOCKY</p>
-          {TABS.slice(0, 3).map(([h, l]) => side(h, l))}
+          {TABS.slice(0, 4).map(([h, l]) => side(h, l))}
           {MORE.map(([title, links]) => <div key={title} className="mt-5"><p className="mb-1 px-3 text-xs text-ink-soft">{title}</p>{links.map(([h, l]) => side(h, l))}</div>)}
         </nav>
       </aside>
@@ -42,10 +43,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             : s.status === 'locked' ? <Unlock />
               : s.items.length === 0 ? <Setup /> : children}
       </main>
-      <nav aria-label="メニュー" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav aria-label="メニュー" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         {TABS.map(([href, label]) => {
           const on = href === here || (href === '/more/' && !isTab);
-          return <Link key={href} href={href} aria-current={href === here ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs ${on ? 'font-semibold text-forest' : 'text-[#66716a]'}`}><Icon d={ICON[href]} bold={on} />{label}</Link>;
+          return <Link key={href} href={href} aria-current={href === here ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs ${on ? 'font-semibold text-forest' : 'text-[#6e6a66]'}`}><Icon d={ICON[href]} bold={on} />{label}</Link>;
         })}
       </nav>
       {s.loginOpen && <Login />}
@@ -56,7 +57,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-const Icon = ({ d, bold }: { d: string; bold?: boolean }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bold ? 2.4 : d.includes('h.01') ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+const Icon = ({ d, bold }: { d: string; bold?: boolean }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bold ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 function Login() {
   const s = useStore();
@@ -97,23 +98,32 @@ function Unlock() {
 }
 
 function Setup() {
-  const s = useStore();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
   return (
     <div className="panel mx-auto max-w-lg space-y-4">
       <h1 className="text-xl font-bold">初期データを読み込む</h1>
       <p className="text-sm">まだデータがありません。受け取った初期データのファイル（blocky-seed.json）を選ぶと、タスク・事業計画・商品などが登録され、全員の画面に表示されます。</p>
+      <ImportFile />
+    </div>
+  );
+}
+
+/** データファイルを読み込む。すでにある項目は変えずに、足りないものだけ追加する */
+export function ImportFile() {
+  const s = useStore();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="space-y-3">
       {!s.editor ? <button className="btn-main" onClick={() => s.setLoginOpen(true)}>編集コードを入力する</button> : (
         <label className="block text-sm font-medium">データファイル
-          <input type="file" accept=".json,application/json" disabled={busy} className="mt-2 block w-full" onChange={async (e) => {
+          <input type="file" accept=".json,application/json" disabled={busy} className="mt-2 block min-h-[44px] w-full py-2" onChange={async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
             setBusy(true); setError('');
             try {
               let body; try { body = JSON.parse(await file.text()); } catch { throw new Error('このファイルは読み込めません。blocky-seed.json を選んでください'); }
               const r = await s.importItems(body?.items);
-              s.notify(`${r.added}件を登録しました`);
+              s.notify(r.added ? `${r.added}件を登録しました` : '新しいデータはありませんでした'); setBusy(false);
             } catch (err) { setError((err as Error).message); setBusy(false); }
           }} />
         </label>

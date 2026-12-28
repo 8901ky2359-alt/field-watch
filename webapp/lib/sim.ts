@@ -67,3 +67,14 @@ export function simulate(v: Values, target: number) {
 }
 
 export const requiredSales = (target: number, ratePct: number) => target / (ratePct / 100);
+
+/** ブロック1個あたりの、使うお金の内訳と、赤字にならない最低の売値 */
+export function costs(v: Values) {
+  const price = v.priceUsd * v.fx, make = v.useMakerPay ? v.makerPay : v.unitCost;
+  const ratePct = v.feePct + v.agentPct + v.otherPct + v.reservePct;
+  const fixed = make + v.shippingPerUnit + v.adPerUnit;
+  return {
+    make, shipping: v.shippingPerUnit, ad: v.adPerUnit, fee: pct(price, v.feePct + v.agentPct + v.otherPct), reserve: pct(price, v.reservePct),
+    minPrice: ratePct < 100 ? fixed / (1 - ratePct / 100) : null,
+  };
+}

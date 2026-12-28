@@ -9,7 +9,7 @@ export type Product = {
   currency: 'JPY' | 'USD'; ownerPay: number | null; moneyNote: string; status: string; description: string; background: string; photos: string[]; order: number | null;
 };
 export type Meeting = { title: string; date: string; type: string; participants: string; agenda: string; decisions: string; next: string; note: string };
-export type Section = { title: string; page: 'plan' | 'org' | 'dashboard' | 'flow'; tab: string; layout: 'text' | 'cards' | 'timeline' | 'tags'; certainty: string; body: string; order: number | null };
+export type Section = { title: string; page: 'plan' | 'org' | 'dashboard' | 'flow' | 'about' | 'vision' | 'step'; tab: string; layout: 'text' | 'cards' | 'timeline' | 'tags'; certainty: string; body: string; order: number | null };
 export type Member = { name: string; role: string; group: 'core' | 'maker' | 'external'; duties: string; share: string; photos?: string[]; order: number | null };
 export type Goal = { title: string; phase: string; partnerA: string; partnerB: string; target: number; actualSales: number | null; actualA: number | null; actualB: number | null; asOf: string; note: string };
 export type Basis = '仮定' | '見積' | '確定' | '実績';
@@ -92,7 +92,7 @@ export const FIELDS: Record<Exclude<Kind, 'scenario'>, Field[]> = {
     { name: 'body', label: '本文', type: 'long', hint: '行頭に「### 」で小見出し、「- 」で箇条書きになります' },
     { name: 'certainty', label: '確からしさ', type: 'select', options: ['方針', '仮', '確認済み', '未確認'], half: true },
     { name: 'layout', label: '見せ方', type: 'select', options: [['text', '文章'], ['cards', 'カード（小見出しごと）'], ['timeline', 'タイムライン（小見出しごと）'], ['tags', 'タグ（箇条書き）']], half: true },
-    { name: 'page', label: '表示するページ', type: 'select', options: [['plan', '事業計画'], ['org', 'チーム'], ['flow', 'お金と販売の流れ'], ['dashboard', 'ホーム']], half: true },
+    { name: 'page', label: '表示するページ', type: 'select', options: [['plan', '事業計画'], ['org', 'チーム'], ['flow', 'お金と販売の流れ'], ['dashboard', 'ホーム'], ['about', '計画：これは何？'], ['vision', '計画：めざす姿'], ['step', '計画：ステップ']], half: true },
     { name: 'tab', label: 'タブ名（事業計画のみ）', type: 'text', suggest: true, half: true },
     { name: 'order', label: '並び順', type: 'num', half: true },
   ],

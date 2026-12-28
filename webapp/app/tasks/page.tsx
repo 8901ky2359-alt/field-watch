@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useForm } from '@/components/ItemForm';
+import People from '@/components/People';
 import TaskRow, { dueText } from '@/components/TaskRow';
 import { AddButton, Chevron, Empty, LineButtons, PageHead, Segment } from '@/components/ui';
 import { byUrgency, day, daysUntil, peopleOf, today } from '@/lib/format';
@@ -27,7 +28,7 @@ export default function Tasks() {
   const [state, setState] = useState('');
   const [span, setSpan] = useState('');
   const [cat, setCat] = useState('');
-  useEffect(() => { const w = new URLSearchParams(location.search).get('who'); if (w) setWho(w); }, []);
+  useEffect(() => { const u = new URLSearchParams(location.search); if (u.get('who')) setWho(u.get('who')!); if (u.get('cat')) setCat(u.get('cat')!); }, []);
 
   const main = [goal?.partnerA, goal?.partnerB].filter((n): n is string => !!n);
   const others = [...new Set(tasks.flatMap((t) => peopleOf(t.data.assignee)))].filter((n) => !main.includes(n));
@@ -42,6 +43,7 @@ export default function Tasks() {
     const hay = `${d.title} ${d.note} ${d.category} ${d.assignee}`.normalize('NFKC').toLowerCase();
     return words.every((w) => hay.includes(w));
   }).sort((a, b) => (a.data.due || '9999').localeCompare(b.data.due || '9999') || byUrgency(a, b));
+  const duties = useItems('member').find((m) => who !== ALL && m.data.name.startsWith(who))?.data;
   const detail = !!(state || span || cat);
   const filtered = detail || !!q;
   const groups = SPANS.map((name) => ({ name, items: list.filter((t) => spanOf(t) === name) })).filter((g) => g.items.length);
@@ -52,12 +54,14 @@ export default function Tasks() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHead title="やること"><AddButton onClick={() => form.open({ kind: 'task', preset: { assignee: main.includes(who) ? who : '' } })}>追加</AddButton></PageHead>
-      <Segment label="担当者" options={[ALL, ...main]} value={who} onChange={setWho} />
-      <input type="search" enterKeyHint="search" aria-label="検索" placeholder="検索" className="mt-3 block min-h-[44px] w-full rounded-xl border-0 bg-[#e3e7e1] px-4 text-base placeholder:text-ink-soft" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Segment label="担当者" options={[ALL, ...[...main].reverse()]} value={who} onChange={setWho} />
+      {who === ALL && !filtered && <div className="mt-4"><People next={0} /></div>}
+      {who !== ALL && duties && <p className="mt-4 rounded-2xl bg-forest-pale px-4 py-3"><b className="text-forest">{duties.role}</b></p>}
+      <input type="search" enterKeyHint="search" aria-label="検索" placeholder="検索" className="mt-3 block min-h-[44px] w-full rounded-xl border-0 bg-[#efeae3] px-4 text-base placeholder:text-ink-soft" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="mt-1 flex items-start justify-between">
         <details className="group grow">
           <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1 px-1 text-[15px] text-forest-mid [&::-webkit-details-marker]:hidden">絞り込み{detail && '中'}<Chevron /></summary>
-          <div className="mb-3 grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2">
+          <div className="mb-3 grid gap-3 rounded-2xl bg-card p-4 sm:grid-cols-2">
             {([['進み具合', state, setState, TASK_STATUSES], ['期限', span, setSpan, SPANS.slice(0, 5)], ['分野', cat, setCat, cats], ...(others.length ? [['ほかの担当者', main.includes(who) || who === ALL ? '' : who, (v: string) => setWho(v || ALL), others]] : [])] as [string, string, (v: string) => void, readonly string[]][]).map(([l, v, set, opts]) => <label key={l} className="text-sm text-ink-soft">{l}<select className="field mt-1" value={v} onChange={(e) => set(e.target.value)}><option value="">すべて</option>{opts.map((o) => <option key={o}>{o}</option>)}</select></label>)}
           </div>
         </details>

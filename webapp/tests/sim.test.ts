@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULTS, requiredSales, simulate } from '../lib/sim.ts';
+import { costs, DEFAULTS, requiredSales, simulate } from '../lib/sim.ts';
 
 const base = {
   ...DEFAULTS, priceUsd: 100, fx: 100, blocksPerYear: 1200, capacityPerMonth: 50, useMakerPay: 1, makerPay: 2000, unitCost: 1000,
@@ -50,4 +50,13 @@ test('赤字・ゼロ・分配率の誤りを扱う', () => {
 test('分配率別の必要販売総額', () => {
   assert.equal(requiredSales(1e8, 25), 4e8);
   assert.equal(Math.round(requiredSales(1e8, 15) / 1e6), 667);
+});
+
+test('使うお金の内訳と、赤字にならない売値', () => {
+  const v = { ...base, shippingPerUnit: 500, adPerUnit: 300 };
+  const c = costs(v), r = simulate(v, 1e8);
+  assert.equal(c.make + c.shipping + c.ad + c.fee + c.reserve, r.block.maker + r.block.expenses + r.block.reserve);
+  assert.ok(Math.abs(c.minPrice! - 4000) < 1e-6);
+  assert.ok(Math.abs(simulate({ ...v, priceUsd: 40 }, 1e8).block.profit) < 1e-9);
+  assert.equal(costs({ ...v, otherPct: 95 }).minPrice, null);
 });

@@ -63,7 +63,7 @@ export default function Simulator() {
 
   return (
     <>
-      <PageHead title="収益シミュレーター" lead="数字を変えると、その場で計算し直します。価格・配分率・販売数は決定事項ではなく、試算のための数字です。">
+      <PageHead title="くわしい試算" lead="数字を変えると、その場で計算し直します。価格・配分率・販売数は決定事項ではなく、試算のための数字です。">
         {picked && <button className="btn-main" disabled={!dirty || busy} onClick={() => save()}>{busy ? '保存中…' : '上書き保存'}</button>}
         <button className="btn" onClick={() => { if (store.ensureEditor()) setNaming(true); }}>別名で保存</button>
       </PageHead>
@@ -80,7 +80,7 @@ export default function Simulator() {
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-line bg-paper px-4 pb-2 pt-2 sm:-mx-8 sm:px-8 lg:hidden">
         <p className="num mb-2 flex justify-between text-sm"><span>1人あたり <b>{yen(Math.min(r.a.total, r.b.total))}</b></span><span>目標の <b>{count(Math.min(r.a.rate, r.b.rate), 1)}%</b></span></p>
-        <div className="grid grid-cols-2 rounded-2xl bg-white p-1" role="group" aria-label="表示の切り替え">
+        <div className="grid grid-cols-2 rounded-2xl bg-card p-1" role="group" aria-label="表示の切り替え">
           {(['結果', '条件'] as const).map((n) => <button key={n} aria-pressed={view === n} onClick={() => setView(n)} className={`min-h-[44px] rounded text-[15px] ${view === n ? 'bg-forest font-bold text-white' : 'text-ink-soft'}`}>{n === '条件' ? '条件を変える' : n}</button>)}
         </div>
       </div>

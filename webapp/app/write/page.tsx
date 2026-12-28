@@ -51,12 +51,12 @@ export default function Write() {
         <section>
           <h2 className="mb-2 px-1 text-xl font-bold">1. 何をする？</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {PURPOSES.map((x) => <button key={x.id} aria-pressed={x.id === pid} onClick={() => { change(setPid)(x.id); if (!!x.inside !== !!p.inside) setTo(null); }} className={`flex min-h-[68px] items-center gap-2.5 rounded-2xl p-2 text-left text-[15px] font-medium leading-snug ${x.id === pid ? 'bg-forest text-white' : 'bg-white'}`}><Thumb name={x.art} />{x.label}</button>)}
+            {PURPOSES.map((x) => <button key={x.id} aria-pressed={x.id === pid} onClick={() => { change(setPid)(x.id); if (!!x.inside !== !!p.inside) setTo(null); }} className={`flex min-h-[68px] items-center gap-2.5 rounded-2xl p-2 text-left text-[15px] font-medium leading-snug ${x.id === pid ? 'bg-forest text-white' : 'bg-card'}`}><Thumb name={x.art} />{x.label}</button>)}
           </div>
         </section>
         <section>
           <h2 className="mb-2 px-1 text-xl font-bold">2. 内容</h2>
-          <div className="space-y-4 rounded-2xl bg-white p-4">
+          <div className="space-y-4 rounded-2xl bg-card p-4">
             {pid !== 'sns' && <label className="block text-sm text-ink-soft">誰に<input className="field mt-1" list="write-to" placeholder={p.to || '名前'} value={ctx.to} onChange={(e) => change(setTo)(e.target.value)} /></label>}
             <datalist id="write-to">{partners.map((n) => <option key={n} value={n} />)}</datalist>
             {!p.free && <label className="block text-sm text-ink-soft">何について
@@ -73,7 +73,7 @@ export default function Write() {
         <section>
           <h2 className="mb-2 px-1 text-xl font-bold">3. できあがり</h2>
           <Segment label="形式" options={[['文章', 'そのまま送る'], ['Claude用', 'Claudeで仕上げる']] as const} value={mode} onChange={(v) => change(setMode)(v)} />
-          <textarea aria-label="できあがった文章" className="mt-3 block w-full rounded-2xl border-0 bg-white p-4 text-base leading-relaxed" rows={Math.min(24, Math.max(9, text.split('\n').reduce((n, l) => n + 1 + Math.floor(l.length / 22), 1)))} value={text} onChange={(e) => setEdited(e.target.value)} />
+          <textarea aria-label="できあがった文章" className="mt-3 block w-full rounded-2xl border-0 bg-card p-4 text-base leading-relaxed" rows={Math.min(24, Math.max(9, text.split('\n').reduce((n, l) => n + 1 + Math.floor(l.length / 22), 1)))} value={text} onChange={(e) => setEdited(e.target.value)} />
           <p className="mt-2 px-1 text-sm text-ink-soft">{mode === '文章' ? 'ここで直接書き直せます。送る前に内容を確かめてください。' : 'コピーして、Claudeの入力欄に貼り付けてください。'}{edited !== null && <button className="ml-2 min-h-[44px] font-medium text-forest-mid underline" onClick={() => setEdited(null)}>元に戻す</button>}</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {mode === '文章' ? <><button className="btn-main min-h-[52px]" onClick={() => copy(text)}>コピー</button><LineButtons text={() => text} /></>

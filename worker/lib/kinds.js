@@ -28,7 +28,7 @@ export const KINDS = {
     agenda: str(6000), decisions: str(6000), next: str(6000), note: str(6000),
   },
   section: {
-    title: str(200, true), page: one('plan', 'org', 'dashboard', 'flow'), tab: str(40),
+    title: str(200, true), page: one('plan', 'org', 'dashboard', 'flow', 'about', 'vision', 'step'), tab: str(40),
     layout: one('text', 'cards', 'timeline', 'tags'), certainty: one('方針', '仮', '確認済み', '未確認'),
     body: str(10000), order: num(0, 1e6),
   },

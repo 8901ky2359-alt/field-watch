@@ -12,7 +12,7 @@ const TONES: Record<string, string> = {
   期限切れ: 'bg-alert-pale text-alert',
 };
 export const Badge = ({ children }: { children: string }) => (
-  <span className={`inline-block whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-6 ${TONES[children] ?? 'bg-[#eceeea] text-ink-soft'}`}>{children}</span>
+  <span className={`inline-block whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-6 ${TONES[children] ?? 'bg-[#eee9e2] text-ink-soft'}`}>{children}</span>
 );
 
 export function PageHead({ title, lead, art, children }: { title: string; lead?: string; art?: ArtName; children?: React.ReactNode }) {
@@ -36,7 +36,7 @@ export const AddButton = ({ children, onClick }: { children: string; onClick(): 
 /** iPhone風の切り替え */
 export function Segment<T extends string>({ options, value, onChange, label }: { options: readonly (T | readonly [T, string])[]; value: T; onChange(v: T): void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-xl bg-[#e3e7e1] p-1">
+    <div role="group" aria-label={label} className="flex rounded-xl bg-[#efeae3] p-1">
       {options.map((o) => { const [v, l] = typeof o === 'string' ? [o, o] : o; return <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={`min-h-[44px] min-w-0 flex-1 rounded-[9px] px-1 text-[15px] leading-tight ${v === value ? 'bg-white font-semibold text-forest shadow-sm' : 'text-ink-soft'}`}>{l}</button>; })}
     </div>
   );
@@ -50,14 +50,14 @@ export function Ring({ value, size, label, children }: { value: number; size: nu
   const v = Math.max(0, Math.min(100, value)), r = 45, len = 2 * Math.PI * r;
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} className="relative flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 -rotate-90"><circle cx="50" cy="50" r={r} fill="none" stroke="#e3e7e1" strokeWidth="8" />{v > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke="#2f5a47" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(v / 100) * len} ${len}`} />}</svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 -rotate-90"><circle cx="50" cy="50" r={r} fill="none" stroke="#efeae3" strokeWidth="8" />{v > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke="#a8672a" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(v / 100) * len} ${len}`} />}</svg>
       <div className="relative">{children}</div>
     </div>
   );
 }
 
 export const Bar = ({ value, label }: { value: number; label: string }) => (
-  <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-[#dfe6e0]">
+  <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-[#e6dbcc]">
     <div className="h-full rounded-full bg-forest" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
   </div>
 );
@@ -74,7 +74,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, []);
   return (
     <dialog ref={ref} aria-label={title} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }}
-      className={`${wide ? 'max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none sm:max-w-xl' : 'max-w-md'} m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 text-ink`}>
+      className={`${wide ? 'max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none sm:max-w-xl' : 'max-w-md'} m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-card p-0 text-ink`}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white pb-2 pl-4 pr-2 pt-[max(.5rem,env(safe-area-inset-top))] sm:pl-5">
         <h2 className="font-bold">{title}</h2>
         <button type="button" className="btn-text" onClick={onClose}>閉じる</button>
@@ -133,5 +133,5 @@ export function useCopy() {
   };
 }
 
-export const Right = () => <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#a3aca5" strokeWidth="2.4" aria-hidden="true" className="shrink-0"><path d="M7 4l6 6-6 6" /></svg>;
+export const Right = () => <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#b3a594" strokeWidth="2.4" aria-hidden="true" className="shrink-0"><path d="M7 4l6 6-6 6" /></svg>;
 export const Chevron = () => <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180"><path d="M4 7l6 6 6-6" /></svg>;
