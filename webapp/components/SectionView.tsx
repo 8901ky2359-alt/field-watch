@@ -8,7 +8,7 @@ export default function SectionView({ item, onEdit }: { item: Item<'section'>; o
     <section className="border-t border-line pt-6 first:border-0 first:pt-0">
       <div className="mb-4 flex flex-wrap items-center gap-x-3"><h2 className="text-lg font-bold">{title}</h2><Badge>{certainty}</Badge><button className="btn-text -my-2 ml-auto" onClick={onEdit}>編集</button></div>
       {layout === 'cards' ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{blocks.map((b, i) => <div key={i} className="rounded-md border border-line bg-white p-5">{b.heading && <h3 className="mb-1 font-bold text-forest">{b.heading}</h3>}<Lines lines={b.lines} /></div>)}</div>
+        <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 xl:grid-cols-3" role="group" aria-label={title} tabIndex={0}>{blocks.map((b, i) => <div key={i} className="w-[82%] shrink-0 snap-start rounded-md border border-line bg-white p-4 sm:w-auto sm:p-5">{b.heading && <h3 className="mb-1 font-bold text-forest">{b.heading}</h3>}<Lines lines={b.lines} /></div>)}</div>
       ) : layout === 'timeline' ? (
         <ol className="grid gap-y-8 lg:grid-cols-3">
           {blocks.map((b, i) => (

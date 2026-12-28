@@ -54,7 +54,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <header className="bg-forest px-4 pt-[env(safe-area-inset-top)] lg:hidden"><Link href="/" className="flex h-12 items-center text-lg font-bold tracking-[.18em] text-white">BLOCKY</Link></header>
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-8 sm:py-10 max-lg:pb-28">
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-8 lg:py-10 max-lg:pb-44">
         {s.stale && <p role="status" className="mb-5 rounded bg-wood-pale px-4 py-3 text-sm text-wood-dark">最新の情報を取得できていません。電波を確認してください。</p>}
         {s.status === 'loading' ? <p className="py-20 text-center text-ink-soft">読み込み中…</p>
           : s.status === 'error' ? <div className="panel mx-auto max-w-md space-y-4 text-center"><p>{s.error}</p><button className="btn-main" onClick={s.reload}>もう一度読み込む</button></div>
@@ -66,13 +66,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <nav aria-label="よく使う画面" className="grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
           {NAV.slice(0, 4).map(([href, label]) => {
             const on = path.replace(/\/?$/, '/') === href;
-            return <Link key={href} href={href} onClick={() => setMenu(false)} aria-current={on ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] ${on ? 'font-bold text-forest' : 'text-ink-soft'}`}><Icon d={ICON[href]} />{label}</Link>;
+            return <Link key={href} href={href} onClick={() => setMenu(false)} aria-current={on ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs ${on ? 'font-bold text-forest' : 'text-ink-soft'}`}><Icon d={ICON[href]} />{label}</Link>;
           })}
-          <button className="flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] text-ink-soft" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}><Icon d={menu ? 'M5 5l14 14M19 5L5 19' : 'M4 6h16M4 12h16M4 18h16'} />{menu ? '閉じる' : 'メニュー'}</button>
+          <button className="flex h-16 flex-col items-center justify-center gap-0.5 text-xs text-ink-soft" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}><Icon d={menu ? 'M5 5l14 14M19 5L5 19' : 'M4 6h16M4 12h16M4 18h16'} />{menu ? '閉じる' : 'メニュー'}</button>
         </nav>
       </div>
       {s.loginOpen && <Login />}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 lg:bottom-6 flex justify-center">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-40 z-50 lg:bottom-6 flex justify-center">
         {s.toast && <p className="rounded bg-forest-dark px-5 py-3 text-sm text-white shadow-lg">{s.toast}</p>}
       </div>
     </div>

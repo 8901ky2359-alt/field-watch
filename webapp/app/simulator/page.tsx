@@ -21,6 +21,7 @@ export default function Simulator() {
   const [text, setText] = useState<Record<string, string>>({});
   const [basis, setBasis] = useState<Partial<Record<keyof Values, Basis>>>({});
   const [dirty, setDirty] = useState(false);
+  const [view, setView] = useState<'結果' | '条件'>('結果');
   const [naming, setNaming] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,7 +78,14 @@ export default function Simulator() {
         {picked && <p className="num mt-1 text-xs text-ink-soft">{dirty ? '保存していない変更があります' : `更新 ${stamp(picked.updatedAt)}`}</p>}
       </section>
 
-      <section className="mb-6 rounded-md bg-forest p-5 text-white sm:p-7" aria-label="試算結果のまとめ">
+      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-line bg-paper px-4 pb-2 pt-2 sm:-mx-8 sm:px-8 lg:hidden">
+        <p className="num mb-2 flex justify-between text-sm"><span>1人あたり <b>{yen(Math.min(r.a.total, r.b.total))}</b></span><span>目標の <b>{count(Math.min(r.a.rate, r.b.rate), 1)}%</b></span></p>
+        <div className="grid grid-cols-2 rounded-md border border-line bg-white p-1" role="group" aria-label="表示の切り替え">
+          {(['結果', '条件'] as const).map((n) => <button key={n} aria-pressed={view === n} onClick={() => setView(n)} className={`min-h-[44px] rounded text-[15px] ${view === n ? 'bg-forest font-bold text-white' : 'text-ink-soft'}`}>{n === '条件' ? '条件を変える' : n}</button>)}
+        </div>
+      </div>
+
+      <section className={`${view === '結果' ? '' : 'max-lg:hidden'} mb-6 rounded-md bg-forest p-5 text-white sm:p-7`} aria-label="試算結果のまとめ">
         <dl className="num grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
           {([['月間販売総額', r.monthSales], ['年間販売総額', r.year.sales], [`${count(values.years, 1)}年間の累計販売総額`, r.total.sales], [`${count(values.years, 1)}年間の分配可能利益`, r.total.profit]] as const).map(([l, v]) => <div key={l}><dt className="text-sm text-white/75">{l}</dt><dd className="text-xl font-bold sm:text-2xl">{yen(v)}</dd></div>)}
         </dl>
@@ -87,7 +95,7 @@ export default function Simulator() {
       {r.overCapacity && <p className="mb-6 rounded bg-wood-pale px-4 py-3 text-sm text-wood-dark">月平均{count(r.blocksPerMonth, 0)}個の販売が必要ですが、製造能力は月{count(values.capacityPerMonth)}個です。月{count(r.blocksPerMonth - values.capacityPerMonth, 0)}個分の増産が必要です。</p>}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="panel">
+        <div className={`panel ${view === '条件' ? '' : 'max-lg:hidden'}`}>
           <h2 className="text-lg font-bold">条件</h2>
           <p className="mt-1 text-sm text-ink-soft">右の欄で「仮定」と「見積・確定・実績」を区別します。</p>
           {SIM_GROUPS.map((g) => (
@@ -100,10 +108,10 @@ export default function Simulator() {
                   const off = cost && (k === 'makerPay') !== !!values.useMakerPay;
                   const name = k === 'shareA' ? `${names.a}の分配率` : k === 'shareB' ? `${names.b}の分配率` : l;
                   return (
-                    <div key={k} className={`grid grid-cols-[minmax(0,1fr)_7rem_5rem] items-center gap-2 text-sm ${off ? 'text-ink-soft' : ''}`}>
+                    <div key={k} className={`grid grid-cols-[minmax(0,1fr)_6.5rem_4.75rem] items-center gap-2 text-sm ${off ? 'text-ink-soft' : ''}`}>
                       {cost ? <label className="flex min-h-[44px] items-center gap-2"><input type="radio" name="maker" className="h-4 w-4 accent-forest" checked={!off} onChange={() => set('useMakerPay', k === 'makerPay' ? '1' : '0')} />{name}（{u}）</label> : <label htmlFor={k}>{name}<span className="text-ink-soft">（{u}）</span></label>}
                       <input id={k} aria-label={cost ? name : undefined} type="number" inputMode="decimal" min="0" step="any" className="field num px-2 text-right" value={text[k] ?? ''} onChange={(e) => set(k, e.target.value)} />
-                      <select aria-label={`${name}の根拠`} className={`field px-1 text-sm ${(basis[k] ?? '仮定') === '仮定' ? 'bg-wood-pale text-wood-dark' : 'bg-forest-pale text-forest'}`} value={basis[k] ?? '仮定'} onChange={(e) => { setBasis({ ...basis, [k]: e.target.value as Basis }); setDirty(true); }}>{BASES.map((b) => <option key={b}>{b}</option>)}</select>
+                      <select aria-label={`${name}の根拠`} className={`field px-1 lg:text-sm ${(basis[k] ?? '仮定') === '仮定' ? 'bg-wood-pale text-wood-dark' : 'bg-forest-pale text-forest'}`} value={basis[k] ?? '仮定'} onChange={(e) => { setBasis({ ...basis, [k]: e.target.value as Basis }); setDirty(true); }}>{BASES.map((b) => <option key={b}>{b}</option>)}</select>
                     </div>
                   );
                 })}
@@ -112,7 +120,7 @@ export default function Simulator() {
           ))}
         </div>
 
-        <div className="space-y-6">
+        <div className={`space-y-4 lg:space-y-6 ${view === '結果' ? '' : 'max-lg:hidden'}`}>
           <section className="panel">
             <h2 className="text-lg font-bold">目標までの条件</h2>
             <div className="mt-4 space-y-4">
@@ -134,14 +142,14 @@ export default function Simulator() {
             <p className="mt-3 text-xs text-ink-soft">金額は税引前の分配利益で、税引後の手取りではありません。</p>
           </section>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-6 xl:grid-cols-2">
             <section className="panel"><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">ブロック1個の内訳</h2><Badge>{basis[values.useMakerPay ? 'makerPay' : 'unitCost'] ?? '仮定'}</Badge></div><SplitChart split={r.block} names={{ maker: '製造元', ...names }} /></section>
             <section className="panel"><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">家具1点の内訳</h2><Badge>{basis.ownerPct ?? '仮定'}</Badge></div><SplitChart split={r.furniture} names={{ maker: '木材屋・職人等', ...names }} /></section>
           </div>
 
           <section className="panel">
             <h2 className="text-lg font-bold">商品別の年間利益</h2>
-            <div className="overflow-x-auto"><table className="num mt-2 w-full min-w-[26rem] text-sm">
+            <div className="overflow-x-auto"><table className="num mt-2 w-full text-[13px] sm:text-sm">
               <thead><tr><th className="sr-only">項目</th>{['ブロック', '大型家具', '合計'].map((h) => <th key={h} scope="col" className="pb-2 pl-3 text-right">{h}</th>)}</tr></thead>
               <Rows rows={([['販売総額', 'sales'], ['製造元・職人・所有者', 'maker'], ['販売・運営経費', 'expenses'], ['事業積立', 'reserve'], ['分配可能利益', 'profit'], [names.a, 'a'], [names.b, 'b']] as const).map(([l, k]) => [l, yen(r.blockYear[k]), yen(r.furnitureYear[k]), yen(r.year[k])])} />
             </table></div>

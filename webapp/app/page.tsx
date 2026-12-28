@@ -32,12 +32,12 @@ export default function Dashboard() {
 
   return (
     <>
-      <section className="-mx-4 -mt-7 mb-6 sm:-mx-8 sm:-mt-10 lg:mx-0 lg:mt-0">
-        <div className="relative h-[430px] overflow-hidden bg-[#f3e7d2] sm:h-[460px] lg:rounded-t-md">
+      <section className="-mx-4 -mt-5 mb-4 sm:-mx-8 lg:mb-6 lg:mx-0 lg:mt-0">
+        <div className="relative h-[350px] overflow-hidden bg-[#f3e7d2] sm:h-[460px] lg:rounded-t-md">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/hero.svg" alt="朝日がのぼる秋田杉の森と、木のヨガブロック" className="absolute inset-0 h-full w-full object-cover object-[68%_100%]" />
-          <div className="relative px-5 pt-8 text-forest-dark sm:px-10 sm:pt-12">
-            <h1 className="text-[34px] font-bold leading-tight sm:text-5xl">From Akita<br />to the World.</h1>
+          <div className="relative px-5 pt-6 text-forest-dark sm:px-10 sm:pt-12">
+            <h1 className="text-[32px] font-bold leading-tight sm:text-5xl">From Akita<br />to the World.</h1>
             <p className="mt-3 text-[15px] font-medium sm:text-lg">秋田の木材と職人の技術を世界へ</p>
           </div>
         </div>
@@ -51,18 +51,18 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <nav aria-label="メニュー" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {([['/meeting/', '打ち合わせを始める', '議題を見ながら書き込む'], ['/flow/', 'お金と販売の流れ', 'いくらで作り、どう売るか'], ['/products/', '商品', 'ブロック・家具・作品'], ['/org/', 'チーム・組織図', '誰が何を担当するか']] as const).map(([href, l, sub], i) => (
+      <nav aria-label="メニュー" className="mb-4 grid grid-cols-2 gap-3 lg:mb-6 lg:grid-cols-4">
+        {([['/meeting/', '打ち合わせ', '話しながら書き込む'], ['/flow/', 'お金と販売の流れ', '製造費と販売ルート'], ['/products/', '商品', 'ブロック・家具・作品'], ['/org/', 'チーム・組織図', '誰が何を担当するか']] as const).map(([href, l, sub], i) => (
           <Link key={href} href={href} className={`rounded-md border p-4 ${i ? 'border-line bg-white hover:border-forest/50' : 'border-wood bg-wood-pale hover:border-wood-dark'}`}><span className="block font-bold text-forest">{l}</span><span className="mt-0.5 block text-[13px] text-ink-soft">{sub}</span></Link>
         ))}
       </nav>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
         <section className="panel">
           <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">これからやること</h2><More href="/tasks/">すべて見る</More></div>
           <ul className="divide-y divide-line">
             {open.slice(0, 6).map((t) => (
-              <li key={t.id} className="flex">
+              <li key={t.id} className="flex max-lg:[&:nth-child(n+5)]:hidden">
                 <label className="flex w-11 shrink-0 cursor-pointer pt-4"><input type="checkbox" className="h-5 w-5 accent-forest" checked={false} disabled={busy === t.id} onChange={() => toggle(t)} aria-label={`${t.data.title}を完了にする`} /></label>
                 <button className="min-w-0 grow py-3 text-left hover:bg-paper" onClick={() => form.open({ kind: 'task', item: t })}>
                   <span className="block font-medium">{t.data.title}</span>
@@ -81,7 +81,7 @@ export default function Dashboard() {
           <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">決めること</h2><More href="/decisions/">すべて見る</More></div>
           <ul className="divide-y divide-line">
             {pending.slice(0, 6).map((d) => (
-              <li key={d.id}>
+              <li key={d.id} className="max-lg:[&:nth-child(n+4)]:hidden">
                 <button className="w-full py-3 text-left hover:bg-paper" onClick={() => form.open({ kind: 'decision', item: d })}>
                   <span className="block font-medium">{d.data.title}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink-soft"><Badge>{d.data.status}</Badge><span>{d.data.assignee || '担当未定'}</span><span>{d.data.due ? `${day(d.data.due)}まで` : '期限未定'}</span></span>

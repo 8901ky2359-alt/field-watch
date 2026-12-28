@@ -9,6 +9,7 @@
     line-height: 1.75;
     font-feature-settings: 'palt' 0;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
   h1, h2, h3 { line-height: 1.4; text-wrap: balance; }
   :focus-visible { outline: 2px solid #a8672a; outline-offset: 2px; }
@@ -18,7 +19,10 @@
 }
 
 @layer components {
-  .panel { @apply rounded-md border border-line bg-white p-5 sm:p-6; }
+  .panel { @apply rounded-md border border-line bg-white p-4 sm:p-6; }
+  /* 横に並ぶボタン。スマホでは折り返さず指で送る */
+  .chips { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0; scrollbar-width: none; }
+  .chips > * { @apply shrink-0; }
   .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded border border-forest/30 bg-white px-4 text-sm font-medium text-forest hover:bg-forest-pale; }
   .btn-main { @apply inline-flex min-h-[44px] items-center justify-center rounded bg-forest px-5 text-sm font-medium text-white hover:bg-forest-mid; }
   .btn-text { @apply inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }

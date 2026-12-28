@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import History from '@/components/History';
 import { useForm } from '@/components/ItemForm';
-import { Badge, Empty, Lines, LineButtons, PageHead } from '@/components/ui';
+import { AddButton, Badge, Empty, Lines, LineButtons, PageHead } from '@/components/ui';
 import { day, today } from '@/lib/format';
 import type { Meeting } from '@/lib/kinds';
 import { useItems } from '@/lib/store';
@@ -17,7 +17,7 @@ export default function Meetings() {
   const text = (m: Meeting) => `【BLOCKY ${m.type}】${day(m.date)} ${m.title}\n${m.participants && `参加者：${m.participants}\n`}${PARTS.filter(([k]) => m[k]).map(([k, l]) => `\n■${l}\n${m[k].replace(/^- /gm, '・')}`).join('\n')}`;
   return (
     <>
-      <PageHead title="議事録・更新履歴">{tab === 0 && <button className="btn-main" onClick={() => form.open({ kind: 'meeting', preset: { date: today() } })}>記録を追加</button>}</PageHead>
+      <PageHead title="議事録・更新履歴">{tab === 0 && <AddButton onClick={() => form.open({ kind: 'meeting', preset: { date: today() } })}>記録を追加</AddButton>}</PageHead>
       <div className="mb-6 flex gap-6 border-b border-line">
         {['議事録', '更新履歴'].map((t, i) => <button key={t} aria-pressed={tab === i} onClick={() => setTab(i)} className={`-mb-px min-h-[46px] border-b-[3px] ${tab === i ? 'border-wood font-bold text-forest' : 'border-transparent text-ink-soft'}`}>{t}</button>)}
       </div>

@@ -50,17 +50,17 @@ function ItemForm({ target, onClose }: { target: FormTarget; onClose(): void }) 
 
   return (
     <Modal wide title={`${KIND_LABEL[kind]}を${item ? '編集' : '追加'}`} onClose={close}>
-      <form className="grid grid-cols-2 gap-x-4 gap-y-5" onSubmit={(e) => {
+      <form onSubmit={(e) => {
         e.preventDefault();
         if (item && !current) { setError('このデータはほかの人が削除しました。'); return; }
         run('save', () => (current ? store.update(current, data) : store.create(kind, data)), '保存しました');
       }}>
-        {FIELDS[kind].map((f) => (
-          <div key={f.name} className={f.half ? 'col-span-2 min-[420px]:col-span-1' : 'col-span-2'}>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-4">{FIELDS[kind].map((f) => (
+          <div key={f.name} className={f.half ? f.type === 'date' || f.type === 'num' || f.type === 'select' ? 'col-span-1' : 'col-span-2 min-[420px]:col-span-1' : 'col-span-2'}>
             <Input kind={kind} field={f} value={data[f.name]} error={fields[f.name]} onChange={(v) => set(f.name, v)} />
           </div>
-        ))}
-        <div className="col-span-2 space-y-3 border-t border-line pt-4">
+        ))}</div>
+        <div className="sticky bottom-0 -mx-4 mt-5 space-y-3 border-t border-line bg-white px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-5 sm:px-5">
           <ErrorText>{error}</ErrorText>
           {ask ? (
             <div className="flex flex-wrap items-center gap-3 rounded bg-alert-pale p-3 text-sm">
@@ -73,7 +73,7 @@ function ItemForm({ target, onClose }: { target: FormTarget; onClose(): void }) 
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
               {item ? <button type="button" className="btn-text text-alert" disabled={!!busy} onClick={() => setAsk('delete')}>削除</button> : <span />}
-              <button className="btn-main min-w-[8rem]" disabled={!!busy}>{busy === 'save' ? '保存中…' : '保存する'}</button>
+              <button className="btn-main min-h-[48px] min-w-[10rem] text-base sm:text-sm" disabled={!!busy}>{busy === 'save' ? '保存中…' : '保存する'}</button>
             </div>
           )}
         </div>

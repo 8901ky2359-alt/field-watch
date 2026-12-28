@@ -16,15 +16,20 @@ export const Badge = ({ children }: { children: string }) => (
 
 export function PageHead({ title, lead, children }: { title: string; lead?: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 lg:mb-7 lg:gap-4">
       <div className="max-w-2xl">
-        <h1 className="text-2xl font-bold sm:text-[28px]">{title}</h1>
+        <h1 className="text-[22px] font-bold lg:text-[28px]">{title}</h1>
         {lead && <p className="mt-1 text-sm text-ink-soft">{lead}</p>}
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div className="flex w-full gap-2 empty:hidden sm:w-auto [&>.btn]:grow [&>.btn]:px-3">{children}</div>}
     </div>
   );
 }
+
+/** 画面の主な操作。スマホでは親指が届く右下に固定する */
+export const AddButton = ({ children, onClick }: { children: string; onClick(): void }) => (
+  <button type="button" onClick={onClick} className="btn-main max-lg:fixed max-lg:bottom-[calc(5rem+env(safe-area-inset-bottom))] max-lg:right-4 max-lg:z-20 max-lg:h-14 max-lg:rounded-full max-lg:px-6 max-lg:text-[15px] max-lg:font-bold max-lg:shadow-[0_4px_16px_rgb(0_0_0/.3)]"><span aria-hidden="true" className="mr-1.5 text-xl leading-none lg:hidden">＋</span>{children}</button>
+);
 
 export const Bar = ({ value, label }: { value: number; label: string }) => (
   <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-[#dfe6e0]">
@@ -44,12 +49,12 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, []);
   return (
     <dialog ref={ref} aria-label={title} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }}
-      className={`m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] ${wide ? 'max-w-2xl' : 'max-w-md'} overflow-y-auto rounded-md bg-white p-0 text-ink`}>
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white py-2 pl-5 pr-2">
+      className={`${wide ? 'max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none sm:max-w-2xl' : 'max-w-md'} m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-md bg-white p-0 text-ink`}>
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white pb-2 pl-4 pr-2 pt-[max(.5rem,env(safe-area-inset-top))] sm:pl-5">
         <h2 className="font-bold">{title}</h2>
         <button type="button" className="btn-text" onClick={onClose}>閉じる</button>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </dialog>
   );
 }
@@ -103,3 +108,5 @@ export function useCopy() {
     try { await navigator.clipboard.writeText(text); notify('コピーしました。LINEに貼り付けてください'); } catch { notify('コピーできませんでした。文章を長押ししてコピーしてください'); }
   };
 }
+
+export const Chevron = () => <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180"><path d="M4 7l6 6 6-6" /></svg>;

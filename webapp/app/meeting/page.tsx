@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useForm } from '@/components/ItemForm';
 import { Badge, LineButtons, PageHead } from '@/components/ui';
 import { byUrgency, day, isoDay, today } from '@/lib/format';
@@ -17,6 +18,7 @@ export default function MeetingMode() {
   const { editor } = useStore();
   const { toggle, busy } = useToggleTask();
   const form = useForm();
+  const [step, setStep] = useState(1);
 
   const toDecide = decisions.filter((d) => d.data.status !== '決定済み').sort((a, b) => (a.data.due || '9999').localeCompare(b.data.due || '9999'));
   const toAnswer = questions.filter((q) => q.data.status === '未回答');
@@ -36,8 +38,10 @@ export default function MeetingMode() {
   });
   const agendaText = () => `【BLOCKY 打ち合わせの議題】${day(today())}\n\n■決めること\n${toDecide.slice(0, 5).map((d) => `□ ${d.data.title}`).join('\n') || 'なし'}\n\n■答えること\n${toAnswer.slice(0, 5).map((q) => `□ ${q.data.title}`).join('\n') || 'なし'}\n\n■確認すること\n${toDo.slice(0, 8).map((t) => `□ ${t.data.title}（${t.data.assignee || '担当未定'}）`).join('\n') || 'なし'}\n\n${location.href}`;
 
+  const STEPS = [`決める ${toDecide.length}`, `答える ${toAnswer.length}`, '確認する', 'まとめ'];
+  const go = (n: number) => { setStep(n); window.scrollTo(0, 0); };
   const Step = ({ n, title, add, children }: { n: number; title: string; add: React.ReactNode; children: React.ReactNode }) => (
-    <section className="panel">
+    <section className={`panel ${step === n ? '' : 'max-lg:hidden'}`}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold"><span className="mr-2 text-wood">{n}</span>{title}</h2>{add}</div>
       {children}
     </section>
@@ -45,7 +49,10 @@ export default function MeetingMode() {
   return (
     <>
       <PageHead title="打ち合わせ" lead="上から順に話して、その場で書き込みます。最後に今日の変更から議事録を作れます。"><LineButtons text={agendaText} /></PageHead>
-      <div className="space-y-6">
+      <div className="sticky top-0 z-10 -mx-4 mb-4 grid grid-cols-4 border-b border-line bg-paper px-2 sm:-mx-8 lg:hidden" role="group" aria-label="打ち合わせの進み方">
+        {STEPS.map((l, i) => <button key={i} aria-pressed={step === i + 1} onClick={() => go(i + 1)} className={`min-h-[48px] border-b-[3px] text-[13px] ${step === i + 1 ? 'border-wood font-bold text-forest' : 'border-transparent text-ink-soft'}`}>{l}</button>)}
+      </div>
+      <div className="lg:space-y-6">
         {Step({ n: 1, title: `決めること（${toDecide.length}件）`, add: <button className="btn-text" onClick={() => form.open({ kind: 'decision' })}>追加</button>, children: (
           <ul className="divide-y divide-line">{toDecide.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:flex-nowrap">
@@ -72,6 +79,10 @@ export default function MeetingMode() {
             <button className="btn-main mt-3 w-full sm:w-auto" onClick={() => form.open({ kind: 'meeting', preset: minutes() })}>議事録にまとめる</button>
           </>
         ) })}
+      </div>
+      <div className="mt-4 flex gap-3 lg:hidden">
+        {step > 1 && <button className="btn min-h-[52px] grow" onClick={() => go(step - 1)}>戻る</button>}
+        {step < 4 && <button className="btn-main min-h-[52px] grow-[2] text-base" onClick={() => go(step + 1)}>次へ：{['', '質問に答える', 'やることを確認', '今日のまとめ'][step]}</button>}
       </div>
       {form.node}
     </>
