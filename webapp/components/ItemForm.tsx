@@ -6,6 +6,7 @@ import { blank, FIELDS, KIND_LABEL, type Field, type Item, type Kind } from '@/l
 import { photoUrl, shrink } from '@/lib/image';
 import { ApiError, useItems, useStore } from '@/lib/store';
 import { day } from '@/lib/format';
+import { roadOf, stepOf } from '@/lib/road';
 import { Badge, Chevron, ErrorText, Lines, Modal, Segment } from './ui';
 import History from './History';
 
@@ -33,7 +34,7 @@ function ReadView({ target: { kind, item }, onClose }: { target: FormTarget; onC
     <Modal wide title={KIND_LABEL[kind]} onClose={onClose}>
       {!!(d.photos as string[] | undefined)?.length && <div className="mb-4 grid grid-cols-2 gap-2">{(d.photos as string[]).map((k, i) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={k} src={photoUrl(k)} alt={`写真${i + 1}`} className="aspect-square w-full rounded-xl object-cover" />)}</div>}
       <dl className="space-y-4">
-        {FIELDS[kind].filter((f) => d[f.name] && f.type !== 'photos' && f.name !== 'order' && f.name !== 'layout' && f.name !== 'page').map((f) => (
+        {FIELDS[kind].filter((f) => d[f.name] && f.type !== 'photos' && f.name !== 'order' && f.name !== 'layout' && f.name !== 'page' && f.name !== 'step').map((f) => (
           <div key={f.name}><dt className="text-sm text-ink-soft">{f.label}</dt><dd className={f.name === 'title' || f.name === 'name' ? 'text-xl font-bold' : ''}>
             {f.type === 'date' ? day(d[f.name] as string) : f.name === 'status' ? <Badge>{d[f.name] as string}</Badge> : f.type === 'long' ? <Lines lines={(d[f.name] as string).split('\n')} /> : typeof d[f.name] === 'number' ? (d[f.name] as number).toLocaleString() : String(d[f.name])}
           </dd></div>
@@ -83,7 +84,7 @@ function ItemForm({ target, onClose }: { target: FormTarget; onClose(): void }) 
           const list = FIELDS[kind].filter((f) => !!f.more === more);
           const grid = (
             <div className="grid grid-cols-2 gap-x-3 gap-y-5">
-              {list.map((f) => <div key={f.name} className={f.half ? (f.type === 'text' ? 'col-span-2 min-[420px]:col-span-1' : 'col-span-1') : 'col-span-2'}><Input kind={kind} field={f} value={data[f.name]} error={fields[f.name]} onChange={(v) => set(f.name, v)} /></div>)}
+              {list.map((f) => <div key={f.name} className={f.half ? (f.type === 'text' ? 'col-span-2 min-[420px]:col-span-1' : 'col-span-1') : 'col-span-2'}><Input kind={kind} field={f} value={data[f.name]} error={fields[f.name]} onChange={(v) => set(f.name, v)} item={item} /></div>)}
             </div>
           );
           if (!more) return <div key="main">{grid}</div>;
@@ -113,7 +114,7 @@ function ItemForm({ target, onClose }: { target: FormTarget; onClose(): void }) 
   );
 }
 
-function Input({ kind, field: f, value, error, onChange }: { kind: FormKind; field: Field; value: unknown; error?: string; onChange(v: unknown): void }) {
+function Input({ kind, field: f, value, error, onChange, item }: { item?: Item; kind: FormKind; field: Field; value: unknown; error?: string; onChange(v: unknown): void }) {
   const id = useId();
   const { items } = useStore();
   const suggestions = useMemo(() => {
@@ -130,6 +131,7 @@ function Input({ kind, field: f, value, error, onChange }: { kind: FormKind; fie
       {f.type === 'long' ? <textarea {...common} rows={f.name === 'body' ? 10 : 3} value={text} onChange={(e) => onChange(e.target.value)} />
         : f.seg ? <Segment label={f.label} options={f.options as string[]} value={text} onChange={onChange} />
         : f.people ? <People common={common} value={text} onChange={onChange} />
+        : f.name === 'step' ? <StepSelect common={common} item={item as Item<'task'> | undefined} value={text} onChange={onChange} />
         : f.type === 'select' ? (
           <select {...common} value={text} onChange={(e) => onChange(e.target.value)}>
             {f.options!.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option>; })}
@@ -141,6 +143,12 @@ function Input({ kind, field: f, value, error, onChange }: { kind: FormKind; fie
       {(error || f.hint) && <p id={`${id}-help`} className={`mt-1 text-xs ${error ? 'text-alert' : 'text-ink-soft'}`}>{error || f.hint}</p>}
     </>
   );
+}
+
+function StepSelect({ common, item, value, onChange }: { common: React.SelectHTMLAttributes<HTMLSelectElement>; item?: Item<'task'>; value: string; onChange(v: string): void }) {
+  const road = roadOf(useItems('section'));
+  const now = road.some((s) => s.id === value) ? value : item ? stepOf({ ...item, data: { ...item.data, step: '' } }, road) : '';
+  return <select {...common} value={now} onChange={(e) => onChange(e.target.value)}>{!now && <option value="">入れない</option>}{road.map((s, i) => <option key={s.id} value={s.id}>{i + 1}. {s.data.title}</option>)}</select>;
 }
 
 function People({ common, value, onChange }: { common: React.InputHTMLAttributes<HTMLInputElement>; value: string; onChange(v: string): void }) {

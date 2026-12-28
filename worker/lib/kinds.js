@@ -7,7 +7,7 @@ const date = (required) => ({ type: 'date', required: !!required });
 export const KINDS = {
   task: {
     title: str(200, true), assignee: str(100), category: str(60), priority: one('高', '中', '低'),
-    due: date(), status: one('未着手', '進行中', '確認待ち', '完了'), note: str(4000), photos: { type: 'photos' }, order: num(0, 1e6),
+    due: date(), status: one('未着手', '進行中', '確認待ち', '完了'), note: str(4000), photos: { type: 'photos' }, step: str(60), order: num(0, 1e6),
   },
   decision: {
     title: str(200, true), detail: str(4000), assignee: str(100), due: date(),
@@ -28,9 +28,9 @@ export const KINDS = {
     agenda: str(6000), decisions: str(6000), next: str(6000), note: str(6000),
   },
   section: {
-    title: str(200, true), page: one('plan', 'org', 'dashboard', 'flow', 'about', 'vision', 'step'), tab: str(40),
+    title: str(200, true), page: one('plan', 'org', 'dashboard', 'flow', 'about', 'vision', 'step', 'road'), tab: str(40),
     layout: one('text', 'cards', 'timeline', 'tags'), certainty: one('方針', '仮', '確認済み', '未確認'),
-    body: str(10000), order: num(0, 1e6),
+    body: str(10000), tasks: { type: 'ids' }, order: num(0, 1e6),
   },
   member: {
     name: str(100, true), role: str(200), group: one('core', 'maker', 'external'), duties: str(3000),
@@ -82,6 +82,10 @@ function clean(rule, v) {
       if (v == null) return [];
       if (!Array.isArray(v) || v.length > 12 || v.some((k) => typeof k !== 'string' || !PHOTO_KEY.test(k))) throw '写真の指定が正しくありません（最大12枚）';
       return v;
+    case 'ids':
+      if (v == null) return [];
+      if (!Array.isArray(v) || v.length > 100 || v.some((k) => typeof k !== 'string' || !/^[A-Za-z0-9_-]{1,60}$/.test(k))) throw 'やることの指定が正しくありません';
+      return v;
     case 'numbers':
     case 'basis': {
       if (v == null) return {};
@@ -121,7 +125,7 @@ export function diff(before, after) {
     if (field === 'order') continue;
     const a = before[field], b = after[field];
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
-    if (a == null && Array.isArray(b) && !b.length) continue; // 後から増えた空の写真欄は変更に数えない
+    if (a == null && (b === '' || (Array.isArray(b) && !b.length))) continue; // 後から増えた空の欄は変更に数えない
     if (isRecord(a) && isRecord(b)) {
       for (const c of diff(a, b)) out.push({ ...c, field: `${field}.${c.field}` });
     } else out.push({ field, from: a ?? null, to: b ?? null });

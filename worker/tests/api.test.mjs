@@ -55,6 +55,8 @@ test('不正な入力を断る', async () => {
   assert.equal((await api('/api/items', 'POST', { kind: 'decision', data: { title: 'a', status: '決定済み' } })).status, 422);
   assert.equal((await api('/api/items', 'POST', { kind: 'scenario', data: { name: 'a', values: { fx: -1 } } })).status, 422);
   assert.equal((await api('/api/items', 'POST', { kind: 'product', data: { name: 'a', photos: ['projects/other.jpg'] } })).status, 422);
+  assert.equal((await api('/api/items', 'POST', { kind: 'section', data: { title: 'a', page: 'road', tasks: ['<b>'] } })).status, 422);
+  assert.equal((await api('/api/items', 'POST', { kind: 'section', data: { title: 'a', page: 'road', tasks: 'x' } })).status, 422);
 });
 
 test('写真の保存と、旧アプリの写真が見えないこと', async () => {

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { ErrorText, Modal } from './ui';
 
-const TABS = [['/', '計画'], ['/tasks/', 'やること'], ['/money/', 'お金'], ['/shop/', 'お店'], ['/more/', 'その他']] as const;
+const TABS = [['/', 'ロードマップ'], ['/tasks/', 'やること'], ['/money/', 'お金'], ['/shop/', 'お店'], ['/more/', 'その他']] as const;
 export const MORE = [
   ['話し合う・伝える', [['/write/', '文章をつくる', 'letter'], ['/meeting/', '打ち合わせ', 'talk'], ['/decisions/', '決めること', 'contract'], ['/questions/', '質問', 'question'], ['/meetings/', '議事録・更新履歴', 'book']]],
   ['商品とお金', [['/products/', '商品', 'block'], ['/flow/', 'お金と販売の流れ', 'money'], ['/simulator/', 'くわしい試算', 'chart']]],
@@ -46,7 +46,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <nav aria-label="メニュー" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         {TABS.map(([href, label]) => {
           const on = href === here || (href === '/more/' && !isTab);
-          return <Link key={href} href={href} aria-current={href === here ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs ${on ? 'font-semibold text-forest' : 'text-[#6e6a66]'}`}><Icon d={ICON[href]} bold={on} />{label}</Link>;
+          return <Link key={href} href={href} aria-current={href === here ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[11px] ${on ? 'font-semibold text-forest' : 'text-[#6e6a66]'}`}><Icon d={ICON[href]} bold={on} />{label}</Link>;
         })}
       </nav>
       {s.loginOpen && <Login />}
