@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 // 回せる杉のブロック（120×70×240mm）。正面は試作品の写真、ほかの面はその写真から作った仮の木目。
 const W = 1.2, H = 2.4, D = 0.7, R = 0.05, TURN = Math.PI * 2;
-const FONT = '-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif';
+const FONT = '"Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP","Yu Mincho",serif';
 
 // through: 木目が厚みの方向に通っている。檜は長さの方向に通るので、横の面に正面の続きを折り返して貼る
 export const WOODS = {

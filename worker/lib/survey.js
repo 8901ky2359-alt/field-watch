@@ -6,6 +6,7 @@ const WOODS = ['rings', 'hinoki', 'clt'];
 const USES = ['yoga', 'stretch', 'interior', 'gift', 'other'];
 const PRICES = ['0', '5000', '10000', '15000', '20000', '30000'];
 const INTENTS = ['yes', 'depends', 'no'];
+const ENGRAVES = ['yes', 'depends', 'no'];
 const SOURCES = ['salon', 'sns', 'teacher'];
 const WINDOW_MS = 10 * 60 * 1000;
 const PER_CONNECTION = 20; // サロンのWi-Fiなど、同じ接続から続けて答えることがある
@@ -25,7 +26,10 @@ export async function addAnswer(db, body, ip) {
   if (!/^[\w-]{16,64}$/.test(body.id ?? '')) bad();
   const uses = Array.isArray(body.uses) ? [...new Set(body.uses)] : [];
   if (!WOODS.includes(body.wood) || !PRICES.includes(body.price) || !INTENTS.includes(body.intent) || !uses.length || !uses.every((u) => USES.includes(u))) bad();
-  const data = { wood: body.wood, uses, price: body.price, intent: body.intent, name: '', contact: '' };
+  const engrave = body.engrave ?? ''; // 前のページを開いたままの人は送ってこない
+  if (engrave !== '' && !ENGRAVES.includes(engrave)) bad();
+  const word = text(body.word, 12);
+  const data = { wood: body.wood, uses, price: body.price, intent: body.intent, engrave, word: engrave === 'yes' || engrave === 'depends' ? word : '', name: '', contact: '' };
   if (body.notify === true) {
     data.name = text(body.name, 50); data.contact = text(body.contact, 100);
     if (data.contact.length < 3) throw new HttpError(422, 'contact_required', 'ご案内を受け取る連絡先を入れてください');
@@ -50,8 +54,8 @@ export async function addAnswer(db, body, ip) {
 export async function listAnswers(db, withContact) {
   const { results } = await db.prepare('SELECT * FROM portal_survey ORDER BY at DESC, id').all();
   return results.map((r) => {
-    const { name, contact, ...rest } = JSON.parse(r.data);
-    return { id: r.id, at: r.at, source: r.source, ...rest, hasContact: !!contact, ...(withContact ? { name, contact } : {}) };
+    const { name, contact, word = '', ...rest } = JSON.parse(r.data); // 刻む文字は、本人の名前のことが多い
+    return { id: r.id, at: r.at, source: r.source, ...rest, hasContact: !!contact, ...(withContact ? { name, contact, word } : {}) };
   });
 }
 

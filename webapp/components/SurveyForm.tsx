@@ -1,36 +1,51 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { INTENT, PRICE, USE, WOOD } from '@/lib/survey';
+import { ENGRAVE, INTENT, PRICE, USE, WOOD } from '@/lib/survey';
 import Block3D, { type Wood } from './Block3D';
 import WoodPick from './WoodPick';
 
 const DONE = 'blocky-survey-done';
 const newId = () => crypto.randomUUID();
-const empty = { wood: '', uses: [] as string[], price: '', intent: '', notify: false, name: '', contact: '', website: '' };
+const WORDS = ['ありがとう', 'おかえり', 'WELCOME'];
+const LOOK: Record<Wood, string> = { rings: '秋田杉の年輪を、そのままに。', hinoki: '木目もやわらかな、檜の一本。', clt: '板を縦横に重ねた、パズルのような模様。' };
+const empty = { engrave: '', wood: '', uses: [] as string[], price: '', intent: '', notify: false, name: '', contact: '', website: '' };
 
 export default function SurveyForm() {
   const [show, setShow] = useState<Wood>('rings');
+  const [word, setWord] = useState('ありがとう');
   const [a, setA] = useState(empty);
+  const [tried, setTried] = useState(false); // 見本の文字のままなら、答えに含めない
+  const typed = tried ? word.trim() : '';
+  const [asking, setAsking] = useState(true);
+  const form = useRef<HTMLFormElement>(null);
   const [state, setState] = useState<'ask' | 'busy' | 'done'>('ask');
   const [error, setError] = useState('');
   const id = useRef(''), sending = useRef(false);
   useEffect(() => { try { if (localStorage.getItem(DONE)) setState('done'); } catch { /* 保存できない端末 */ } }, []);
+  // 下に固定したボタンは、最初の画面とアンケートの間だけ出す
+  useEffect(() => {
+    if (state === 'done' || !form.current) return;
+    const seen = new Map<Element, boolean>(), hero = document.getElementById('top')!;
+    const io = new IntersectionObserver((es) => { es.forEach((e) => seen.set(e.target, e.isIntersecting || (e.target === form.current && e.boundingClientRect.top < 0))); setAsking([...seen.values()].some(Boolean)); });
+    io.observe(hero); io.observe(form.current);
+    return () => io.disconnect();
+  }, [state]);
   const set = (v: Partial<typeof empty>) => { setA((x) => ({ ...x, ...v })); setError(''); };
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (sending.current) return;
-    const missing = !a.wood ? 'q1' : !a.uses.length ? 'q2' : !a.price ? 'q3' : !a.intent ? 'q4' : a.notify && a.contact.trim().length < 3 ? 'q5' : '';
+    const missing = !a.wood ? 'q1' : !a.uses.length ? 'q2' : !a.price ? 'q3' : !a.engrave ? 'q4' : !a.intent ? 'q5' : a.notify && a.contact.trim().length < 3 ? 'q6' : '';
     if (missing) {
-      setError(missing === 'q5' ? 'ご案内を受け取る連絡先を入れてください' : `${missing.slice(1)}番の質問に、まだ答えていません`);
+      setError(missing === 'q6' ? 'ご案内を受け取る連絡先を入れてください' : `${missing.slice(1)}番の質問に、まだ答えていません`);
       document.getElementById(missing)?.scrollIntoView({ block: 'center' });
       return;
     }
     sending.current = true; setState('busy');
     id.current ||= newId(); // 送り直しても1件として数える
     try {
-      const res = await fetch('/api/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...a, id: id.current, source: new URLSearchParams(location.search).get('from') ?? '' }) });
+      const res = await fetch('/api/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...a, word: a.engrave === 'no' ? '' : typed, id: id.current, source: new URLSearchParams(location.search).get('from') ?? '' }) });
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.ok) throw new Error(body?.message ?? '送れませんでした。もう一度お試しください');
       try { localStorage.setItem(DONE, '1'); } catch { /* 保存できない端末 */ }
@@ -43,25 +58,60 @@ export default function SurveyForm() {
   if (state === 'done') return (
     <main className="mx-auto flex min-h-[100svh] max-w-xl flex-col items-center justify-center px-6 py-16 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/img/block-rings.webp" alt="" className="w-64" />
+      <img src="/img/lp-gift.webp" alt="「ありがとう」と刻まれたブロック" className="aspect-square w-72 rounded-3xl object-cover" />
       <h1 className="mt-4 text-[32px] font-bold leading-tight" role="status">ありがとうございます。</h1>
       <p className="mt-4 text-[17px] text-ink-soft">いただいた声をもとに、値段と形を決めていきます。ご案内を希望された方には、販売が始まるときにご連絡します。</p>
-      <button className="btn-text mt-8" onClick={() => { id.current = ''; setA(empty); setState('ask'); scrollTo(0, 0); }}>別の方が答える</button>
+      <button className="btn-text mt-8" onClick={() => { id.current = ''; setA(empty); setWord('ありがとう'); setTried(false); setState('ask'); scrollTo(0, 0); }}>別の方が答える</button>
     </main>
   );
 
   return (
-    <main className="pb-16">
-      <header className="mx-auto max-w-3xl px-5 pt-10 text-center">
-        <p className="font-bold tracking-[.18em] text-forest">BLOCKY</p>
-        <h1 className="mt-5 text-[38px] font-bold leading-[1.2] tracking-tight sm:text-6xl">木のヨガブロック、<br />作っています。</h1>
-        <p className="mt-4 text-[17px] text-ink-soft">値段も形も、これから決めます。<br />あなたの声を聞かせてください。</p>
-        <Block3D wood={show} className="-mx-5 mt-2 h-[36vh] min-h-[260px] max-h-[520px]" />
+    <main className="overflow-x-clip pb-16">
+      <section id="top" className="relative lg:grid lg:min-h-[100svh] lg:grid-cols-2 lg:bg-[#e3e3df]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/img/lp-hero.webp" alt="朝の光が入る部屋で、ヨガマットに置かれた年輪のブロック" fetchPriority="high" className="h-[100svh] max-h-[900px] min-h-[600px] w-full object-cover object-[35%_100%] lg:order-2 lg:max-h-none" />
+        <div className="absolute inset-x-0 top-0 px-6 pt-9 text-center lg:static lg:flex lg:flex-col lg:items-center lg:justify-center lg:pt-0">
+          <p className="font-bold tracking-[.2em] text-forest">BLOCKY</p>
+          <h1 className="mt-6 text-[46px] font-bold leading-[1.15] tracking-tight sm:text-[72px]">森を、<br />そばに置く。</h1>
+          <p className="mt-4 text-[17px] font-medium text-[#4a4743] sm:text-xl">秋田杉の年輪をそのまま残した、<br />木のヨガブロック。</p>
+          <a href="#ask" className={CTA}>欲しいと伝える</a>
+        </div>
+      </section>
+
+      <section className="grid lg:grid-cols-2">
+        <div className="h-[62vw] max-h-[520px] bg-cover bg-center lg:h-auto lg:max-h-none" role="img" aria-label="試作品の年輪" style={{ backgroundImage: 'url(/img/lp-grain.webp)' }} />
+        <div className="px-6 py-16 text-center lg:py-40"><Big>同じ年輪は、<br />ふたつとない。</Big><p className="mx-auto mt-5 max-w-md text-[17px] leading-relaxed text-ink-soft">一年に、ひとすじずつ。<br />木が長い時間をかけて描いた模様です。<br />あなたに届くのは、世界にひとつです。</p></div>
+      </section>
+
+      <section className="bg-card px-5 py-16 text-center">
+        <Big>あなたの言葉を、<br />木に刻む。</Big>
+        <p className="mt-4 text-[17px] text-ink-soft">名前でも、大切な言葉でも。<br />入れてみてください。</p>
+        <Block3D wood={show} word={word} className="-mx-5 mt-2 h-[290px] sm:mx-auto sm:h-[420px] sm:max-w-3xl" />
+        <label className="mx-auto mt-2 block max-w-sm text-[15px] text-ink-soft">刻む文字（12文字まで）<input className="field mt-2 min-h-[56px] text-center text-[20px] font-medium" maxLength={12} value={word} onChange={(e) => { setWord(e.target.value); setTried(true); }} /></label>
+        <div className="mt-3 flex flex-wrap justify-center gap-2" role="group" aria-label="文字の例">{WORDS.map((w) => <button key={w} type="button" aria-pressed={word === w} onClick={() => { setWord(w); setTried(true); }} className={`min-h-[44px] rounded-full px-4 text-[15px] ${word === w ? 'bg-forest-pale font-semibold text-forest' : 'bg-white'}`}>{w}</button>)}</div>
+        <a href="#ask" className={CTA} onClick={() => { setTried(true); set({ engrave: 'yes' }); }}>この文字で、欲しい</a>
+        <p className="mt-4 text-[13px] text-ink-soft">仕上がりのイメージです。刻印は準備中です。</p>
+      </section>
+
+      <Scene img="lp-gift" alt="「ありがとう」と刻まれたブロックと、贈り物の箱" title={<>「ありがとう」を、<br />ずっと残る形で。</>}>誕生日に。開店のお祝いに。<br />言葉ごと贈れる、木の贈り物。</Scene>
+      <Scene img="lp-home" alt="「おかえり」と刻まれたブロックが、棚に飾られている" title={<>ヨガをしない日も、<br />絵になる。</>} flip>玄関に。棚の上に。サロンの受付に。<br />置くだけで、木のある景色に。</Scene>
+
+      <section className="px-5 py-16 text-center">
+        <Big>3つの表情から、<br />選ぶ。</Big>
+        <Block3D wood={show} className="-mx-5 mt-2 h-[38vh] min-h-[280px] max-h-[520px]" />
         <WoodPick label="見る木の種類" value={show} onChange={setShow} />
-        <p className="pt-2 text-[15px] text-ink-soft">横になぞると、回ります。</p>
-        <a href="#q1" className="btn-main mt-6 min-h-[52px] rounded-full px-8 text-[17px]">1分のアンケートへ</a>
-      </header>
-      <form onSubmit={send} noValidate className="mx-auto mt-14 max-w-xl space-y-12 px-5">
+        <p aria-live="polite" className="mt-4 text-[17px] font-medium">{LOOK[show]}</p>
+        <p className="mt-1 text-[15px] text-ink-soft">横になぞると、回ります。</p>
+        <a href="#ask" className={CTA} onClick={() => set({ wood: show })}>これが好き</a>
+      </section>
+
+      <section className="bg-forest-dark px-6 py-20 text-center text-white">
+        <Big>まずは、10個から。</Big>
+        <p className="mx-auto mt-5 max-w-md text-[17px] leading-relaxed text-[#e9dccd]">木材屋さんと相談しながら、<br />最初の10個を準備しています。<br />値段も形も、あなたの声で決めます。</p>
+      </section>
+
+      <form ref={form} id="ask" onSubmit={send} noValidate className="mx-auto max-w-xl scroll-mt-2 space-y-12 px-5 pt-16">
+        <div className="text-center"><Big>「欲しい」を、<br />聞かせてください。</Big><p className="mt-4 text-[17px] text-ink-soft">6つの質問で、1分で終わります。<br />注文ではありません。</p></div>
         <Ask n={1} title="どれが一番好きですか？">
           <div className="grid grid-cols-3 gap-2">{WOOD.map(([k, l]) => (
             <Pick key={k} name="wood" on={a.wood === k} onPick={() => set({ wood: k })} tall>
@@ -75,10 +125,13 @@ export default function SurveyForm() {
         <Ask n={3} title="1個いくらまでなら、買いたいですか？">
           <div className="grid gap-2 sm:grid-cols-2">{PRICE.map(([k, l]) => <Pick key={k} name="price" on={a.price === k} onPick={() => set({ price: k })}>{l}</Pick>)}</div>
         </Ask>
-        <Ask n={4} title="販売が始まったら、買いたいですか？">
+        <Ask n={4} title="刻印を入れたいですか？" note={typed ? `試した文字「${typed}」も一緒に送ります` : undefined}>
+          <div className="grid gap-2 sm:grid-cols-3">{ENGRAVE.map(([k, l]) => <Pick key={k} name="engrave" on={a.engrave === k} onPick={() => set({ engrave: k })}>{l}</Pick>)}</div>
+        </Ask>
+        <Ask n={5} title="販売が始まったら、買いたいですか？">
           <div className="grid gap-2">{INTENT.map(([k, l]) => <Pick key={k} name="intent" on={a.intent === k} onPick={() => set({ intent: k })}>{l}</Pick>)}</div>
         </Ask>
-        <Ask n={5} title="できあがったら、ご案内しますか？" note="希望する方だけ">
+        <Ask n={6} title="できあがったら、ご案内しますか？" note="希望する方だけ">
           <Pick multi name="notify" on={a.notify} onPick={() => set({ notify: !a.notify })}>案内を受け取る</Pick>
           {a.notify && <div className="mt-4 space-y-4">
             <label className="block text-[15px]">お名前（ニックネームでも大丈夫です）<input className="field mt-1" maxLength={50} autoComplete="name" value={a.name} onChange={(e) => set({ name: e.target.value })} /></label>
@@ -93,9 +146,20 @@ export default function SurveyForm() {
           <p className="mt-4 text-center text-[13px] text-ink-soft">画像は完成イメージです。まだ販売はしていません。</p>
         </div>
       </form>
+      <a href="#ask" aria-hidden={asking} tabIndex={asking ? -1 : undefined} className={`fixed inset-x-5 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-[56px] max-w-sm items-center justify-center rounded-full bg-forest text-[18px] font-semibold text-white shadow-[0_6px_24px_rgb(60_36_19/.35)] transition ${asking ? 'pointer-events-none translate-y-24 opacity-0' : ''}`}>欲しいと伝える</a>
     </main>
   );
 }
+
+const CTA = 'mt-7 inline-flex min-h-[54px] items-center justify-center rounded-full bg-forest px-9 text-[18px] font-semibold text-white hover:bg-forest-mid';
+const Big = ({ children }: { children: React.ReactNode }) => <h2 className="text-[34px] font-bold leading-[1.25] tracking-tight sm:text-[52px]">{children}</h2>;
+const Scene = ({ img, alt, title, flip, children }: { img: string; alt: string; title: React.ReactNode; flip?: boolean; children: React.ReactNode }) => (
+  <section className="lg:grid lg:grid-cols-2 lg:items-center">
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={`/img/${img}.webp`} alt={alt} loading="lazy" className={`aspect-[4/5] w-full object-cover ${flip ? 'lg:order-2' : ''}`} />
+    <div className="px-6 py-14 text-center"><Big>{title}</Big><p className="mt-5 text-[17px] leading-relaxed text-ink-soft">{children}</p></div>
+  </section>
+);
 
 const Ask = ({ n, title, note, children }: { n: number; title: string; note?: string; children: React.ReactNode }) => (
   <fieldset id={`q${n}`} className="min-w-0 scroll-mt-6"><legend className="mb-4 text-[22px] font-bold leading-snug"><span className="mr-2 text-wood">{n}</span>{title}{note && <span className="mt-0.5 block text-[14px] font-normal text-ink-soft">{note}</span>}</legend>{children}</fieldset>

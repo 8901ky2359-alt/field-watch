@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const BASE = process.env.BASE_URL || 'http://localhost:8787';
 const edit = { 'x-edit-code': process.env.EDIT_CODE || 'local-test-code', 'x-editor': 'test' }, view = { 'x-view-code': process.env.VIEW_CODE || 'local-view-code' };
 const api = async (path, method = 'GET', body, headers = {}) => { const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.0.1.1', ...headers }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-const answer = (d = {}) => ({ id: crypto.randomUUID(), wood: 'rings', uses: ['yoga'], price: '10000', intent: 'yes', source: 'salon', notify: true, name: '試験 花子', contact: 'a@example.com', ...d });
+const answer = (d = {}) => ({ id: crypto.randomUUID(), wood: 'rings', uses: ['yoga'], price: '10000', intent: 'yes', source: 'salon', notify: true, engrave: 'yes', word: '花子の木', name: '試験 花子', contact: 'a@example.com', ...d });
 const all = async (h = edit) => (await api('/api/survey', 'GET', undefined, h)).body.answers;
 
 test('コードなしで答えられ、送り直しても1件', async () => {
@@ -14,7 +14,7 @@ test('コードなしで答えられ、送り直しても1件', async () => {
   assert.equal((await api('/api/survey', 'POST', a)).status, 201);
   const got = (await all()).filter((x) => x.id === a.id);
   assert.equal(got.length, 1);
-  assert.equal(got[0].contact, 'a@example.com'); assert.equal(got[0].source, 'salon');
+  assert.equal(got[0].contact, 'a@example.com'); assert.equal(got[0].source, 'salon'); assert.equal(got[0].word, '花子の木');
 });
 
 test('コードなしでは見られず、閲覧コードでは連絡先が出ない', async () => {
@@ -23,6 +23,13 @@ test('コードなしでは見られず、閲覧コードでは連絡先が出�
   assert.ok(text.includes('"hasContact":true')); assert.ok(!text.includes('a@example.com') && !text.includes('花子'));
   const history = await api('/api/history', 'GET', undefined, edit), state = await api('/api/state', 'GET', undefined, edit);
   assert.ok(!JSON.stringify([history, state]).includes('a@example.com'));
+});
+
+test('刻印の答えがなくても受け付け、要らない人の文字は残さない', async () => {
+  const a = answer({ engrave: undefined, word: undefined }), b = answer({ engrave: 'no' });
+  assert.equal((await api('/api/survey', 'POST', a)).status, 201); await api('/api/survey', 'POST', b);
+  const list = await all();
+  assert.equal(list.find((x) => x.id === a.id).engrave, ''); assert.equal(list.find((x) => x.id === b.id).word, '');
 });
 
 test('案内を希望しない人の連絡先は残さない', async () => {
@@ -34,7 +41,7 @@ test('案内を希望しない人の連絡先は残さない', async () => {
 
 test('不正な答えと自動投稿を残さない', async () => {
   const before = (await all()).length;
-  for (const d of [{ wood: 'oak' }, { uses: [] }, { uses: ['x'] }, { price: 10000 }, { intent: '' }, { id: 'short' }, { contact: '' }, { contact: 'x'.repeat(101) }, { name: 5 }]) assert.equal((await api('/api/survey', 'POST', answer(d))).status, 422, JSON.stringify(d));
+  for (const d of [{ wood: 'oak' }, { uses: [] }, { uses: ['x'] }, { price: 10000 }, { intent: '' }, { engrave: 'x' }, { word: 'x'.repeat(13) }, { id: 'short' }, { contact: '' }, { contact: 'x'.repeat(101) }, { name: 5 }]) assert.equal((await api('/api/survey', 'POST', answer(d))).status, 422, JSON.stringify(d));
   for (const b of [null, [], 'x']) assert.ok((await api('/api/survey', 'POST', b)).status >= 400);
   assert.equal((await api('/api/survey', 'POST', answer({ name: 'x'.repeat(5000) }))).status, 413);
   await api('/api/survey', 'POST', answer({ website: 'http://spam' }));

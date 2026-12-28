@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import SurveyForm from '@/components/SurveyForm';
 
-const title = 'BLOCKY 木のヨガブロック', description = 'あなたの声で、値段と形を決めます。1分で終わるアンケートです。';
+const title = '森を、そばに置く。｜BLOCKY 木のヨガブロック', description = '秋田杉の年輪を、そのままに。あなたの言葉も刻める、木のヨガブロックを作っています。';
 export const metadata: Metadata = {
   metadataBase: new URL('https://field-watch.8901-ky-2359.workers.dev'),
   title, description, manifest: null,
