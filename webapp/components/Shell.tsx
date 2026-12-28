@@ -21,7 +21,8 @@ const ICON: Record<string, string> = {
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const s = useStore();
-  const here = path.replace(/\/?$/, '/');
+  const page = path.replace(/\/?$/, '/');
+  const here = ['/buy/', '/thanks/', '/legal/'].includes(page) ? '/shop/' : page; // 購入の流れは「お店」の中として扱う
   const isTab = TABS.some(([h]) => h === here);
   const side = (href: string, label: string) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined} className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] ${here === href ? 'bg-forest font-semibold text-white' : 'hover:bg-[#efeae3]'}`}>{ICON[href] && <Icon d={ICON[href]} />}{label}</Link>;
 

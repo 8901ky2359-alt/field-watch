@@ -26,6 +26,9 @@ type Store = {
   remove(item: Item): Promise<void>;
   importItems(items: unknown): Promise<{ added: number; updated: number; skipped: number }>;
   uploadPhoto(blob: Blob): Promise<string>;
+  payMode(): Promise<'off' | 'test' | 'live'>;
+  checkout(order: { productId: string; quantity: number; price: number; attempt: string }): Promise<{ url: string }>;
+  checkoutResult(id: string): Promise<{ paid: boolean; amount: number }>;
   history(item?: string, before?: number): Promise<HistoryEntry[]>;
 };
 const Ctx = createContext<Store | null>(null);
@@ -99,6 +102,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // 支払いは編集ではないので、画面の更新に左右されないよう分けておく
+  const pay = useMemo(() => ({
+    async payMode() { return (await call('/api/checkout')).mode; },
+    checkout: (order: unknown) => call('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(order) }),
+    checkoutResult: (id: string) => call(`/api/checkout?id=${encodeURIComponent(id)}`),
+  }), [call]);
+
   const store = useMemo<Store>(() => {
     const edit = async (path: string, init: RequestInit) => {
       try {
@@ -114,6 +124,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
     const send = (path: string, method: string, body: unknown) => edit(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     return {
+      ...pay,
       items, status, error, stale, editConfigured, editor, loginOpen, toast, setLoginOpen, reload, notify: setToast,
       async login(e) { await call('/api/auth', { method: 'POST' }, e); saveEditor(e); setLoginOpen(false); setToast('編集できるようになりました'); },
       logout() { saveEditor(null); setToast('編集モードを終了しました'); },
@@ -141,7 +152,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       async uploadPhoto(blob) { return (await edit('/api/image', { method: 'POST', headers: { 'content-type': blob.type }, body: blob })).key; },
       async history(item = '', before = 0) { return (await call(`/api/history?item=${encodeURIComponent(item)}&before=${before}`)).history; },
     };
-  }, [items, status, error, stale, editConfigured, editor, loginOpen, toast, call, reload, saveEditor]);
+  }, [items, status, error, stale, editConfigured, editor, loginOpen, toast, call, pay, reload, saveEditor]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

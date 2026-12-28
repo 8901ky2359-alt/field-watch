@@ -1,5 +1,6 @@
 import { editConfigured, requireEditor, requireViewer } from './lib/auth.js';
 import { HttpError, json, readJson } from './lib/http.js';
+import { checkoutResult, createCheckout, payMode } from './lib/pay.js';
 import { createItem, deleteItem, ensureSchema, importItems, listHistory, listItems, updateItem } from './lib/store.js';
 
 const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -39,7 +40,14 @@ async function api(request, env, url) {
     await requireViewer(request, env);
     if (path === '/api/state') return json({ items: await listItems(env.DB), editConfigured: editConfigured(env) });
     if (path === '/api/history') return json({ history: await listHistory(env.DB, url.searchParams.get('item'), Number(url.searchParams.get('before')) || 0) });
+    if (path === '/api/checkout') return json(url.searchParams.has('id') ? await checkoutResult(env, url.searchParams.get('id')) : { mode: payMode(env) });
     throw new HttpError(404, 'not_found', '見つかりません');
+  }
+
+  // 今は閲覧コードを持つ人だけが試せる
+  if (path === '/api/checkout' && method === 'POST') {
+    await requireViewer(request, env);
+    return json(await createCheckout(env, url.origin, await readJson(request, 2_000)));
   }
 
   const by = await requireEditor(request, env);

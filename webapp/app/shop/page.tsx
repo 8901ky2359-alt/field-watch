@@ -1,14 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import Block3D, { WOODS, type Wood } from '@/components/Block3D';
+import Link from 'next/link';
+import WoodPick from '@/components/WoodPick';
+import Block3D, { type Wood } from '@/components/Block3D';
 import { Photo, photoFor, type PhotoName } from '@/components/Photo';
 import { photoUrl } from '@/lib/image';
 import type { Product } from '@/lib/kinds';
+import { woodOf } from '@/lib/shop';
 import { useItems, useStore } from '@/lib/store';
 
 // お客さんに見せるホームページの見本。原価や社内のメモは、ここには出さない。
-const price = (p: Product) => (p.price == null ? '価格はお問い合わせ' : p.currency === 'USD' ? `$${p.price.toLocaleString()}` : `${p.price.toLocaleString()}円`);
+const price = (p: Product) => (p.price == null ? woodOf(p.name) ? '価格は準備中' : '価格はお問い合わせ' : p.currency === 'USD' ? `$${p.price.toLocaleString()}` : `${p.price.toLocaleString()}円`);
 const pic = (p: Product): PhotoName => photoFor(p.name.replace(/BLOCKY/i, ''), 'original');
 const Big = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => <h2 className={`text-[34px] font-bold leading-[1.2] tracking-tight sm:text-[52px] ${className}`}>{children}</h2>;
 
@@ -20,9 +23,10 @@ export default function Shop() {
   const { notify } = useStore();
   const [word, setWord] = useState('WELCOME');
   const [wood, setWood] = useState<Wood>('rings');
-  const Pick = ({ label }: { label: string }) => <div role="group" aria-label={label} className="mx-auto flex w-fit gap-1 rounded-full bg-card p-1">{(Object.keys(WOODS) as Wood[]).map((w) => <button key={w} aria-pressed={wood === w} className={`min-h-[44px] min-w-[84px] rounded-full px-4 text-[16px] font-medium ${wood === w ? 'bg-white text-wood-dark shadow-sm' : 'text-ink-soft'}`} onClick={() => setWood(w)}>{WOODS[w].label}</button>)}</div>;
-  const buy = () => notify('見本のページなので、まだ注文はできません');
-  const Buy = ({ children = '購入する' }: { children?: React.ReactNode }) => <button className="inline-flex min-h-[46px] shrink-0 items-center whitespace-nowrap rounded-full bg-wood-dark px-6 text-[17px] font-medium text-white hover:bg-forest-dark" onClick={buy}>{children}</button>;
+  const sample = () => notify('この商品は見本なので、まだ注文はできません');
+  const BUTTON = 'inline-flex min-h-[46px] shrink-0 items-center whitespace-nowrap rounded-full bg-wood-dark px-6 text-[17px] font-medium text-white hover:bg-forest-dark';
+  // 買えるのは3種類のブロックだけ。ほかの商品は見本
+  const Buy = ({ children = '購入する', of = wood }: { children?: React.ReactNode; of?: Wood | null }) => (of ? <Link href={`/buy/?wood=${of}`} className={BUTTON}>{children}</Link> : <button className={BUTTON} onClick={sample}>{children}</button>);
   return (
     <div className="-mx-4 -mt-[calc(1.25rem+env(safe-area-inset-top))] bg-white sm:-mx-8 lg:-my-10">
       <p className="bg-forest-dark px-4 pb-2.5 pt-[calc(.625rem+env(safe-area-inset-top))] text-center text-sm text-white">お客さん用の見本です。画像は完成イメージ、価格は案。3Dは正面だけ実物の木目です。</p>
@@ -36,7 +40,7 @@ export default function Shop() {
         <p className="mt-4 text-[19px] text-ink-soft sm:text-2xl">{LEAD[wood]}</p>
         <div className="mt-6 flex justify-center gap-3"><Buy /><a href="#wood" className="inline-flex min-h-[46px] items-center px-3 text-[17px] text-wood-dark hover:underline">さらに詳しく ›</a></div>
         <Block3D wood={wood} className="-mx-5 mt-1 h-[38vh] min-h-[270px] max-h-[600px] sm:h-[52vh]" />
-        <Pick label="ブロックの種類" />
+        <WoodPick label="ブロックの種類" value={wood} onChange={setWood} />
         <p className="pb-2 pt-2 text-[15px] text-ink-soft">ブロックを横になぞると、回ります。</p>
       </section>
 
@@ -47,7 +51,7 @@ export default function Shop() {
             <li key={p.name} className="flex w-[78%] max-w-[340px] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] bg-card">
               {p.photos.length ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl(p.photos[0])} alt={p.name} loading="lazy" className="aspect-[4/3] w-full object-cover" /> : <Photo name={pic(p)} className="aspect-[4/3] w-full mix-blend-multiply" />}
               <div className="flex grow flex-col p-6 pt-4"><h3 className="text-[22px] font-bold leading-tight">{p.name.replace(/^BLOCKY\s*/i, '')}</h3><p className="mt-2 line-clamp-3 text-[15px] text-ink-soft">{p.description}</p>
-                <div className="mt-auto flex items-center justify-between gap-2 pt-5"><span className={`num ${p.price == null ? 'text-[15px]' : 'text-lg font-bold'}`}>{price(p)}</span><Buy>{p.price == null ? '相談する' : '購入'}</Buy></div></div>
+                <div className="mt-auto flex items-center justify-between gap-2 pt-5"><span className={`num ${p.price == null ? 'text-[15px]' : 'text-lg font-bold'}`}>{price(p)}</span><Buy of={woodOf(p.name) ?? null}>{woodOf(p.name) ? '選ぶ' : p.price == null ? '相談する' : '購入'}</Buy></div></div>
             </li>
           ))}
         </ul>
@@ -65,7 +69,7 @@ export default function Shop() {
         <Big>あなたの言葉を、<br />木に刻む。</Big>
         <p className="mt-4 text-[17px] text-ink-soft">文字を入れて、仕上がりを見てみましょう。</p>
         <Block3D wood={wood} word={word} className="-mx-5 mt-2 h-[300px] sm:mx-auto sm:h-[420px] sm:max-w-3xl" />
-        <Pick label="刻む木の種類" />
+        <WoodPick label="刻む木の種類" value={wood} onChange={setWood} />
         <p aria-live="polite" className="sr-only">刻印：{word}</p>
         <label className="mx-auto mt-4 block max-w-sm text-left text-[15px] text-ink-soft">刻印する文字（12文字まで）<input className="field mt-1 text-center text-lg" maxLength={12} value={word} onChange={(e) => setWord(e.target.value)} /></label>
         <div className="mt-4 flex flex-wrap justify-center gap-2">{['WELCOME', 'いらっしゃいませ', '和', 'NAMASTE'].map((w) => <button key={w} className="btn rounded-full" onClick={() => setWord(w)}>{w}</button>)}</div>
@@ -74,7 +78,7 @@ export default function Shop() {
       <section className="bg-card"><Photo name="craft" className="aspect-[4/3] w-full sm:aspect-[16/7]" /><div className="mx-auto max-w-3xl px-6 py-14 text-center"><Big>秋田の職人が、<br />つくっています。</Big><p className="mt-5 text-[19px] leading-relaxed text-ink-soft">注文を受けてから、木を選び、削り、磨く。つくり置きはしません。</p></div></section>
 
       <section className="px-5 py-20 text-center"><p className="text-[15px] font-bold tracking-[.2em] text-wood">From Akita to the World.</p><Big className="mt-3">One Block.<br />Endless Possibilities.</Big><div className="mt-7"><Buy /></div></section>
-      <footer className="border-t border-line px-5 py-8 text-center text-sm text-ink-soft">BLOCKY</footer>
+      <footer className="border-t border-line px-5 py-8 text-center text-sm text-ink-soft">BLOCKY<Link href="/legal/" className="mx-auto flex min-h-[44px] w-fit items-center">特定商取引法に基づく表記</Link></footer>
     </div>
   );
 }

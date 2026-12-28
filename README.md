@@ -22,6 +22,10 @@
 3. 本番用のブランチに反映してデプロイする。
 4. サイトを開き、「編集コードを入力する」→ 初期データのファイルを選ぶ。
 
+### 支払い（Stripe）
+
+`STRIPE_SECRET_KEY` に、Stripeの**テスト用**シークレットキー（`sk_test_` で始まるもの）をシークレットとして登録すると、購入ページで支払いを試せます。本番用のキーでは動かないようにしてあります（`worker/lib/pay.js`）。商品は「商品」で希望販売価格を円で入れたものだけ買えます。お客さんの名前や住所はStripeだけに保存されます。
+
 コードを変えたいときは、シークレットの値を変更します。以前のコードは使えなくなります。写真は推測できない長いURLで配信しており、`VIEW_CODE` の対象外です。
 
 ## 変更するとき
@@ -43,6 +47,8 @@ APIのテストは、空のローカルデータベースで起動したサー�
 ```sh
 npx wrangler@4 dev --var EDIT_CODE:local-test-code --var VIEW_CODE:local-view-code
 node --test worker/tests/api.test.mjs   # 別のターミナルで
+# 支払いのテストは、起動時に --var STRIPE_SECRET_KEY:sk_test_local --var STRIPE_API:http://localhost:8799 を足す
+node --test worker/tests/pay.test.mjs
 ```
 
 同じサーバーで10分以内に再実行すると、コード間違いの制限により失敗します。`.wrangler/` を消してやり直してください。
