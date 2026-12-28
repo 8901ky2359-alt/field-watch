@@ -6,7 +6,6 @@ import { stamp } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { ENGRAVE, INTENT, nameOf, PRICE, SOURCE, USE, WOOD, type Answer } from '@/lib/survey';
 
-const STEPS = ['5000', '10000', '15000', '20000', '30000'];
 const linkFor = (from: string) => `${location.origin}/survey/${from ? `?from=${from}` : ''}`;
 
 export default function Voices() {
@@ -26,13 +25,12 @@ export default function Voices() {
 
   const list = (all ?? []).filter((a) => from === 'all' || a.source === from);
   const n = (f: (a: Answer) => boolean) => list.filter(f).length;
-  const want = (step: string) => n((a) => a.intent !== 'no' && Number(a.price) >= Number(step));
   const contacts = n((a) => a.hasContact);
   const rows = (o: readonly (readonly [string, string])[], f: (a: Answer, k: string) => boolean) => o.map(([k, l]) => [l, n((a) => f(a, k))] as [string, number]);
   const engraved = n((a) => !!a.engrave);
   const woods = rows(WOOD, (a, k) => a.wood === k), intents = rows(INTENT, (a, k) => a.intent === k);
-  const prices = STEPS.map((p) => [`${Number(p).toLocaleString()}円`, want(p)] as [string, number]);
-  const summary = () => [`【BLOCKY アンケート】${from === 'all' ? '' : nameOf(SOURCE, from)}`, `回答 ${list.length}人／案内を希望 ${contacts}人`, '', '■好きな木', ...woods.map(([l, v]) => `・${l} ${v}人`), '', '■この値段でも買いたい人', ...prices.map(([l, v]) => `・${l} ${v}人`), '', '■買いたい気持ち', ...intents.map(([l, v]) => `・${l} ${v}人`), '', '■刻印', ...rows(ENGRAVE, (a, k) => a.engrave === k).map(([l, v]) => `・${l} ${v}人`)].join('\n');
+  const guessed = n((a) => a.guess !== undefined), prices = rows(PRICE, (a, k) => a.guess === k);
+  const summary = () => [`【BLOCKY アンケート】${from === 'all' ? '' : nameOf(SOURCE, from)}`, `回答 ${list.length}人／案内を希望 ${contacts}人`, '', '■好きな木', ...woods.map(([l, v]) => `・${l} ${v}人`), '', '■いくらに見えるか', ...prices.map(([l, v]) => `・${l} ${v}人`), '', '■買いたい気持ち', ...intents.map(([l, v]) => `・${l} ${v}人`), '', '■刻印', ...rows(ENGRAVE, (a, k) => a.engrave === k).map(([l, v]) => `・${l} ${v}人`)].join('\n');
 
   async function remove(a: Answer) {
     if (!s.ensureEditor() || !confirm('この回答を消しますか？ 元には戻せません。')) return;
@@ -48,7 +46,7 @@ export default function Voices() {
         <dl className="num grid grid-cols-3 gap-2 text-center">{[['回答', list.length], ['ぜひ買いたい', n((a) => a.intent === 'yes')], ['案内を希望', contacts]].map(([l, v]) => <div key={l} className="flex flex-col-reverse rounded-2xl bg-card py-4"><dt className="text-[13px] text-ink-soft">{l}</dt><dd className="text-[30px] font-bold leading-tight">{v}<span className="ml-0.5 text-[15px] font-medium">人</span></dd></div>)}</dl>
         {!list.length ? <p className="panel text-center text-[15px]">まだ答えはありません。下のリンクかQRコードを見せて、答えてもらいましょう。</p> : <>
           <Bars title="好きな木" rows={woods} total={list.length} />
-          <Bars title="この値段でも買いたい人" note="「今はいらない」と答えた人は入れていません" rows={prices} total={list.length} />
+          {guessed > 0 && <Bars title="いくらに見えるか" note="見た印象の値段です。この値段で買う、という意味ではありません" rows={prices} total={guessed} />}
           <Bars title="買いたい気持ち" rows={intents} total={list.length} />
           {engraved > 0 && <Bars title="刻印" rows={rows(ENGRAVE, (a, k) => a.engrave === k)} total={engraved} />}
           <Bars title="使い道" note="複数回答" rows={rows(USE, (a, k) => a.uses.includes(k))} total={list.length} />
@@ -56,7 +54,7 @@ export default function Voices() {
             {!s.editor && contacts > 0 && <p className="mb-3 text-[15px] text-ink-soft">名前・連絡先・刻む文字は、編集コードを入れた人だけが見られます。<button className="btn-text ml-1" onClick={() => s.setLoginOpen(true)}>編集コードを入れる</button></p>}
             <ul className="group-list">{list.map((a) => <li key={a.id} className="px-4 py-3">
               <div className="flex items-baseline justify-between gap-3"><b>{nameOf(INTENT, a.intent)}</b><span className="num text-[13px] text-ink-soft">{stamp(a.at)}・{nameOf(SOURCE, a.source)}</span></div>
-              <p className="text-[15px]">{nameOf(WOOD, a.wood)} ／ {nameOf(PRICE, a.price)} ／ {a.uses.map((u) => nameOf(USE, u)).join('・')}{a.engrave && ` ／ 刻印 ${nameOf(ENGRAVE, a.engrave)}`}{a.word && `「${a.word}」`}</p>
+              <p className="text-[15px]">{nameOf(WOOD, a.wood)} ／ {a.guess !== undefined ? `${nameOf(PRICE, a.guess)}に見える` : `${nameOf(PRICE, a.price ?? '')}まで`} ／ {a.uses.map((u) => nameOf(USE, u)).join('・')}{a.engrave && ` ／ 刻印 ${nameOf(ENGRAVE, a.engrave)}`}{a.word && `「${a.word}」`}</p>
               <div className="flex items-center justify-between gap-3"><p className="min-w-0 break-words text-[15px] text-ink-soft">{a.contact ? <>案内先：{a.name && `${a.name}さん `}<span className="select-all">{a.contact}</span></> : a.hasContact ? '案内を希望' : ''}</p>{s.editor && <button className="btn-text shrink-0 text-ink-soft" onClick={() => remove(a)}>消す</button>}</div>
             </li>)}</ul>
           </section>

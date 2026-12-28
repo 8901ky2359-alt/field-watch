@@ -25,11 +25,12 @@ export async function addAnswer(db, body, ip) {
   if (body.website) return { ok: true }; // 人には見えない欄。埋めてくるのは自動投稿だけ
   if (!/^[\w-]{16,64}$/.test(body.id ?? '')) bad();
   const uses = Array.isArray(body.uses) ? [...new Set(body.uses)] : [];
-  if (!WOODS.includes(body.wood) || !PRICES.includes(body.price) || !INTENTS.includes(body.intent) || !uses.length || !uses.every((u) => USES.includes(u))) bad();
+  if (!WOODS.includes(body.wood) || !PRICES.includes(body.guess ?? body.price) || !INTENTS.includes(body.intent) || !uses.length || !uses.every((u) => USES.includes(u))) bad();
+  // guess は「いくらだと思うか」。price は、前のページで聞いていた「いくらまでなら買うか」
   const engrave = body.engrave ?? ''; // 前のページを開いたままの人は送ってこない
   if (engrave !== '' && !ENGRAVES.includes(engrave)) bad();
   const word = text(body.word, 12);
-  const data = { wood: body.wood, uses, price: body.price, intent: body.intent, engrave, word: engrave === 'yes' || engrave === 'depends' ? word : '', name: '', contact: '' };
+  const data = { wood: body.wood, uses, ...(body.guess === undefined ? { price: body.price } : { guess: body.guess }), intent: body.intent, engrave, word: engrave === 'yes' || engrave === 'depends' ? word : '', name: '', contact: '' };
   if (body.notify === true) {
     data.name = text(body.name, 50); data.contact = text(body.contact, 100);
     if (data.contact.length < 3) throw new HttpError(422, 'contact_required', 'ご案内を受け取る連絡先を入れてください');

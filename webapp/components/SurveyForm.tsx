@@ -9,7 +9,7 @@ const DONE = 'blocky-survey-done';
 const newId = () => crypto.randomUUID();
 const WORDS = ['ありがとう', 'おかえり', 'WELCOME'];
 const LOOK: Record<Wood, string> = { rings: '秋田杉の年輪を、そのままに。', hinoki: '木目もやわらかな、檜の一本。', clt: '板を縦横に重ねた、パズルのような模様。' };
-const empty = { engrave: '', wood: '', uses: [] as string[], price: '', intent: '', notify: false, name: '', contact: '', website: '' };
+const empty = { engrave: '', wood: '', uses: [] as string[], guess: '', intent: '', notify: false, name: '', contact: '', website: '' };
 
 export default function SurveyForm() {
   const [show, setShow] = useState<Wood>('rings');
@@ -36,7 +36,7 @@ export default function SurveyForm() {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (sending.current) return;
-    const missing = !a.wood ? 'q1' : !a.uses.length ? 'q2' : !a.price ? 'q3' : !a.engrave ? 'q4' : !a.intent ? 'q5' : a.notify && a.contact.trim().length < 3 ? 'q6' : '';
+    const missing = !a.wood ? 'q1' : !a.uses.length ? 'q2' : !a.guess ? 'q3' : !a.engrave ? 'q4' : !a.intent ? 'q5' : a.notify && a.contact.trim().length < 3 ? 'q6' : '';
     if (missing) {
       setError(missing === 'q6' ? 'ご案内を受け取る連絡先を入れてください' : `${missing.slice(1)}番の質問に、まだ答えていません`);
       document.getElementById(missing)?.scrollIntoView({ block: 'center' });
@@ -122,8 +122,8 @@ export default function SurveyForm() {
         <Ask n={2} title="何に使いたいですか？" note="いくつでも選べます">
           <div className="grid grid-cols-2 gap-2">{USE.map(([k, l]) => <Pick key={k} multi name="uses" on={a.uses.includes(k)} onPick={() => set({ uses: a.uses.includes(k) ? a.uses.filter((x) => x !== k) : [...a.uses, k] })}>{l}</Pick>)}</div>
         </Ask>
-        <Ask n={3} title="1個いくらまでなら、買いたいですか？">
-          <div className="grid gap-2 sm:grid-cols-2">{PRICE.map(([k, l]) => <Pick key={k} name="price" on={a.price === k} onPick={() => set({ price: k })}>{l}</Pick>)}</div>
+        <Ask n={3} title="お店に並んでいたら、いくらだと思いますか？" note="正解はありません。見た印象で選んでください">
+          <div className="grid gap-2 sm:grid-cols-2">{PRICE.map(([k, l]) => <Pick key={k} name="guess" on={a.guess === k} onPick={() => set({ guess: k })}>{l}</Pick>)}</div>
         </Ask>
         <Ask n={4} title="刻印を入れたいですか？" note={typed ? `試した文字「${typed}」も一緒に送ります` : undefined}>
           <div className="grid gap-2 sm:grid-cols-3">{ENGRAVE.map(([k, l]) => <Pick key={k} name="engrave" on={a.engrave === k} onPick={() => set({ engrave: k })}>{l}</Pick>)}</div>
