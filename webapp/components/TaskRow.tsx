@@ -1,5 +1,7 @@
 import { day, daysUntil } from '@/lib/format';
 import type { Item } from '@/lib/kinds';
+import { photoUrl } from '@/lib/image';
+import { artFor, Thumb } from './Art';
 import { Badge } from './ui';
 
 export function dueText(due: string) {
@@ -23,6 +25,7 @@ export default function TaskRow({ task, busy, onToggle, onOpen, hideWho }: { tas
           <span className="mt-0.5 block text-[15px] text-ink-soft">{!hideWho && `${d.assignee || '担当なし'}　`}{!fin && <span className={n < 0 ? 'font-semibold text-alert' : n <= 7 ? 'font-semibold text-wood-dark' : ''}>{dueText(d.due)}</span>}</span>
         </span>
         {(d.status === '進行中' || d.status === '確認待ち') && <Badge>{d.status}</Badge>}
+        {d.photos?.length ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl(d.photos[0])} alt="" loading="lazy" className="h-[52px] w-[52px] shrink-0 rounded-xl object-cover" /> : <Thumb name={artFor(d.title)} className={`h-[52px] w-[52px] rounded-xl ${fin ? 'opacity-50' : ''}`} />}
       </button>
     </li>
   );

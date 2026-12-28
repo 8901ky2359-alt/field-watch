@@ -1,8 +1,10 @@
 'use client';
 
+import { artFor, Scene } from '@/components/Art';
 import { useForm } from '@/components/ItemForm';
 import SectionView from '@/components/SectionView';
 import { PageHead } from '@/components/ui';
+import { photoUrl } from '@/lib/image';
 import type { Item } from '@/lib/kinds';
 import { useItems } from '@/lib/store';
 
@@ -11,28 +13,36 @@ export default function Org() {
   const sections = useItems('section').filter((s) => s.data.page === 'org');
   const form = useForm();
   const of = (g: string) => members.filter((m) => m.data.group === g);
-  const Card = ({ m, dark, small }: { m: Item<'member'>; dark?: boolean; small?: boolean }) => (
-    <button onClick={() => form.open({ kind: 'member', item: m })} className={`flex h-full w-full flex-col items-stretch justify-start rounded-2xl border text-left ${small ? 'p-3' : 'p-4 sm:p-5'} ${dark ? 'border-forest bg-forest text-white hover:bg-forest-mid' : 'border-line bg-white hover:border-forest/50'}`}>
-      <h3 className={small ? 'text-[15px] font-bold leading-snug' : 'text-lg font-bold'}>{m.data.name}</h3>
-      {m.data.role && <p className={`text-sm ${dark ? 'text-white/80' : 'text-wood-dark'}`}>{m.data.role}</p>}
-      {small ? <p className="mt-1 text-[13px] leading-normal text-ink-soft">{m.data.duties}</p> : m.data.duties && <ul className="mt-3 list-disc space-y-0.5 pl-5 text-[15px]">{m.data.duties.split('\n').filter(Boolean).map((d) => <li key={d}>{d}</li>)}</ul>}
-      {m.data.share && <p className={`mt-3 border-t pt-3 text-sm ${dark ? 'border-white/25' : 'border-line'}`}>利益配分：{m.data.share}</p>}
-    </button>
-  );
+  // 仕事の内容から絵を選ぶ。顔写真を登録すると、そちらを表示する
+  const pic = (m: Item<'member'>) => (/創|開発|クリエイティブ/.test(m.data.role) ? 'brand' : /成長|販売|営業/.test(m.data.role) ? 'chart' : artFor(`${m.data.name}${m.data.role}`, 'people'));
+  const Card = ({ m, small }: { m: Item<'member'>; small?: boolean }) => {
+    const duties = m.data.duties.split('\n').filter(Boolean), show = duties.length > 5 ? 4 : 5;
+    return (
+      <button onClick={() => form.open({ kind: 'member', item: m })} className="flex h-full w-full flex-col items-stretch justify-start overflow-hidden rounded-2xl bg-white text-left hover:bg-forest-pale">
+        {m.data.photos?.length ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl(m.data.photos[0])} alt={m.data.name} loading="lazy" className="aspect-[2/1] w-full object-cover" /> : <Scene name={pic(m)} />}
+        <span className={small ? 'p-3' : 'p-4'}>
+          <span className={`block font-bold leading-snug ${small ? 'text-[15px]' : 'text-xl'}`}>{m.data.name}</span>
+          {m.data.role && <span className="block text-[15px] text-wood-dark">{m.data.role}</span>}
+          {small ? <span className="mt-0.5 block text-[13px] leading-normal text-ink-soft">{m.data.duties}</span>
+            : <span className="mt-3 flex flex-wrap gap-1.5">{duties.slice(0, show).map((d) => <span key={d} className="rounded-full bg-paper px-3 py-1 text-sm">{d}</span>)}{duties.length > show && <span className="px-1 py-1 text-sm text-forest-mid">ほか{duties.length - show}つ</span>}</span>}
+        </span>
+      </button>
+    );
+  };
   const Stem = () => <div aria-hidden="true" className="mx-auto h-8 w-0.5 bg-wood" />;
   return (
     <>
-      <PageHead title="チーム" lead="名前を押すと内容を編集できます。"><button className="btn" onClick={() => form.open({ kind: 'member' })}>メンバーを追加</button></PageHead>
+      <PageHead title="チーム"><button className="btn" onClick={() => form.open({ kind: 'member' })}>メンバーを追加</button></PageHead>
       <div className="mx-auto max-w-4xl">
-        <section aria-label="共同事業者" className="rounded-2xl border-2 border-wood p-3 sm:p-5">
-          <h2 className="mb-4 text-center font-bold">共同事業者（対等を基本案とし、重要事項は共同決定）</h2>
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">{of('core').map((m) => <Card key={m.id} m={m} dark />)}</div>
+        <section aria-label="共同事業者" >
+          <h2 className="mb-3 text-xl font-bold">共同事業者</h2>
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">{of('core').map((m) => <Card key={m.id} m={m} />)}</div>
         </section>
         <Stem />
-        <section aria-label="製造"><h2 className="sr-only">製造</h2><div className="grid gap-4">{of('maker').map((m) => <Card key={m.id} m={m} />)}</div></section>
+        <section aria-label="製造"><h2 className="mb-3 text-xl font-bold">つくる人</h2><div className="grid gap-4">{of('maker').map((m) => <Card key={m.id} m={m} />)}</div></section>
         <Stem />
-        <section aria-label="外部パートナー候補" className="rounded-2xl border-2 border-dashed border-[#b9c2bb] p-3 sm:p-5">
-          <h2 className="mb-4 text-center font-bold">外部パートナー（将来的な候補）</h2>
+        <section aria-label="外部パートナー候補" >
+          <h2 className="mb-3 text-xl font-bold">これから組みたい相手（候補）</h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{of('external').map((m) => <Card key={m.id} m={m} small />)}</div>
         </section>
       </div>

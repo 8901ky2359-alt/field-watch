@@ -31,6 +31,7 @@ function ReadView({ target: { kind, item }, onClose }: { target: FormTarget; onC
   const d = item!.data as Record<string, unknown>;
   return (
     <Modal wide title={KIND_LABEL[kind]} onClose={onClose}>
+      {!!(d.photos as string[] | undefined)?.length && <div className="mb-4 grid grid-cols-2 gap-2">{(d.photos as string[]).map((k, i) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={k} src={photoUrl(k)} alt={`写真${i + 1}`} className="aspect-square w-full rounded-xl object-cover" />)}</div>}
       <dl className="space-y-4">
         {FIELDS[kind].filter((f) => d[f.name] && f.type !== 'photos' && f.name !== 'order' && f.name !== 'layout' && f.name !== 'page').map((f) => (
           <div key={f.name}><dt className="text-sm text-ink-soft">{f.label}</dt><dd className={f.name === 'title' || f.name === 'name' ? 'text-xl font-bold' : ''}>

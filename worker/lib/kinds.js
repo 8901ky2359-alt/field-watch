@@ -7,7 +7,7 @@ const date = (required) => ({ type: 'date', required: !!required });
 export const KINDS = {
   task: {
     title: str(200, true), assignee: str(100), category: str(60), priority: one('高', '中', '低'),
-    due: date(), status: one('未着手', '進行中', '確認待ち', '完了'), note: str(4000), order: num(0, 1e6),
+    due: date(), status: one('未着手', '進行中', '確認待ち', '完了'), note: str(4000), photos: { type: 'photos' }, order: num(0, 1e6),
   },
   decision: {
     title: str(200, true), detail: str(4000), assignee: str(100), due: date(),
@@ -34,7 +34,7 @@ export const KINDS = {
   },
   member: {
     name: str(100, true), role: str(200), group: one('core', 'maker', 'external'), duties: str(3000),
-    share: str(300), order: num(0, 1e6),
+    share: str(300), photos: { type: 'photos' }, order: num(0, 1e6),
   },
   goal: {
     title: str(200, true), phase: str(100), partnerA: str(50), partnerB: str(50), target: num(1, 1e12),
@@ -121,6 +121,7 @@ export function diff(before, after) {
     if (field === 'order') continue;
     const a = before[field], b = after[field];
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
+    if (a == null && Array.isArray(b) && !b.length) continue; // 後から増えた空の写真欄は変更に数えない
     if (isRecord(a) && isRecord(b)) {
       for (const c of diff(a, b)) out.push({ ...c, field: `${field}.${c.field}` });
     } else out.push({ field, from: a ?? null, to: b ?? null });

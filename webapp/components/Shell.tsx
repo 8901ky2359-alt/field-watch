@@ -8,9 +8,9 @@ import { ErrorText, Modal } from './ui';
 
 const TABS = [['/', 'ホーム'], ['/tasks/', 'やること'], ['/write/', '文章'], ['/more/', 'その他']] as const;
 export const MORE = [
-  ['話し合う', [['/meeting/', '打ち合わせ', '上から順に話して、議事録までつくる'], ['/decisions/', '決めること', 'まだ決まっていないこと'], ['/questions/', '質問', '聞きたいことと、その答え'], ['/meetings/', '議事録・更新履歴', 'これまでの記録']]],
-  ['商品とお金', [['/products/', '商品', '価格・サイズ・写真'], ['/flow/', 'お金と販売の流れ', 'いくらで作り、どう売るか'], ['/simulator/', '収益シミュレーター', '数字を変えて試算する']]],
-  ['事業のこと', [['/org/', 'チーム', '誰が何を担当するか'], ['/plan/', '事業計画', '目指す姿と進め方']]],
+  ['話し合う', [['/meeting/', '打ち合わせ', 'talk'], ['/decisions/', '決めること', 'contract'], ['/questions/', '質問', 'question'], ['/meetings/', '議事録・更新履歴', 'book']]],
+  ['商品とお金', [['/products/', '商品', 'block'], ['/flow/', 'お金と販売の流れ', 'money'], ['/simulator/', '収益シミュレーター', 'chart']]],
+  ['事業のこと', [['/org/', 'チーム', 'people'], ['/plan/', '事業計画', 'goal']]],
 ] as const;
 
 const ICON: Record<string, string> = {

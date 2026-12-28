@@ -1,7 +1,7 @@
 import type { Values } from './sim';
 
 export type TaskStatus = '未着手' | '進行中' | '確認待ち' | '完了';
-export type Task = { title: string; assignee: string; category: string; priority: '高' | '中' | '低'; due: string; status: TaskStatus; note: string; order: number | null };
+export type Task = { title: string; assignee: string; category: string; priority: '高' | '中' | '低'; due: string; status: TaskStatus; note: string; photos?: string[]; order: number | null };
 export type Decision = { title: string; detail: string; assignee: string; due: string; status: '未決' | '検討中' | '決定済み'; result: string; order: number | null };
 export type Question = { title: string; body: string; from: string; to: string; due: string; status: '未回答' | '回答済み'; answer: string };
 export type Product = {
@@ -10,7 +10,7 @@ export type Product = {
 };
 export type Meeting = { title: string; date: string; type: string; participants: string; agenda: string; decisions: string; next: string; note: string };
 export type Section = { title: string; page: 'plan' | 'org' | 'dashboard' | 'flow'; tab: string; layout: 'text' | 'cards' | 'timeline' | 'tags'; certainty: string; body: string; order: number | null };
-export type Member = { name: string; role: string; group: 'core' | 'maker' | 'external'; duties: string; share: string; order: number | null };
+export type Member = { name: string; role: string; group: 'core' | 'maker' | 'external'; duties: string; share: string; photos?: string[]; order: number | null };
 export type Goal = { title: string; phase: string; partnerA: string; partnerB: string; target: number; actualSales: number | null; actualA: number | null; actualB: number | null; asOf: string; note: string };
 export type Basis = '仮定' | '見積' | '確定' | '実績';
 export type Scenario = { name: string; note: string; values: Partial<Values>; basis: Partial<Record<keyof Values, Basis>>; order: number | null };
@@ -39,6 +39,7 @@ export const FIELDS: Record<Exclude<Kind, 'scenario'>, Field[]> = {
     { name: 'due', label: 'いつまでに', type: 'date' },
     { name: 'status', label: '進み具合', type: 'select', options: TASK_STATUSES, seg: true },
     { name: 'note', label: 'メモ', type: 'long' },
+    { name: 'photos', label: '写真', type: 'photos' },
     { name: 'priority', label: '優先順位', type: 'select', options: ['高', '中', '低'], half: true, more: true },
     { name: 'category', label: '分野', type: 'text', suggest: true, half: true, more: true },
   ],
@@ -97,6 +98,7 @@ export const FIELDS: Record<Exclude<Kind, 'scenario'>, Field[]> = {
   ],
   member: [
     { name: 'name', label: '名前・組織名', type: 'text', required: true },
+    { name: 'photos', label: '写真（1枚目を顔写真として表示）', type: 'photos' },
     { name: 'role', label: '役職', type: 'text' },
     { name: 'group', label: '区分', type: 'select', options: [['core', '共同事業者'], ['maker', '製造'], ['external', '外部パートナー候補']], half: true },
     { name: 'order', label: '並び順', type: 'num', half: true },

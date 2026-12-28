@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { artFor, Thumb } from '@/components/Art';
 import { useForm } from '@/components/ItemForm';
 import { Badge, LineButtons, PageHead } from '@/components/ui';
 import { byUrgency, day, isoDay, today } from '@/lib/format';
@@ -48,7 +49,7 @@ export default function MeetingMode() {
   );
   return (
     <>
-      <PageHead title="打ち合わせ" lead="上から順に話して、その場で書き込みます。最後に今日の変更から議事録を作れます。"><LineButtons text={agendaText} /></PageHead>
+      <PageHead title="打ち合わせ" art="talk"><LineButtons text={agendaText} /></PageHead>
       <div className="sticky top-0 z-10 -mx-4 mb-4 grid grid-cols-4 border-b border-line bg-paper px-2 sm:-mx-8 lg:hidden" role="group" aria-label="打ち合わせの進み方">
         {STEPS.map((l, i) => <button key={i} aria-pressed={step === i + 1} onClick={() => go(i + 1)} className={`min-h-[48px] border-b-[3px] text-[13px] ${step === i + 1 ? 'border-wood font-bold text-forest' : 'border-transparent text-ink-soft'}`}>{l}</button>)}
       </div>
@@ -56,20 +57,20 @@ export default function MeetingMode() {
         {Step({ n: 1, title: `決めること（${toDecide.length}件）`, add: <button className="btn-text" onClick={() => form.open({ kind: 'decision' })}>追加</button>, children: (
           <ul className="divide-y divide-line">{toDecide.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:flex-nowrap">
-              <div className="min-w-0 grow basis-full sm:basis-auto"><p className="font-medium">{d.data.title}</p><p className="line-clamp-2 text-sm text-ink-soft">{d.data.detail.replace(/^- /gm, '').replace(/\n/g, '　')}</p></div>
+              <Thumb name={artFor(d.data.title)} /><div className="min-w-0 grow basis-[60%] sm:basis-auto"><p className="font-medium">{d.data.title}</p><p className="line-clamp-1 text-sm text-ink-soft">{d.data.detail.replace(/^- /gm, '').replace(/\n/g, '　')}</p></div>
               <span className="mr-auto whitespace-nowrap text-sm text-ink-soft">{d.data.due ? `${day(d.data.due)}まで` : '期限未定'}</span>
               <button className="btn shrink-0" onClick={() => form.open({ kind: 'decision', item: d, set: { status: '決定済み' } })}>決まった</button>
             </li>))}{!toDecide.length && <li className="py-3 text-sm text-ink-soft">すべて決まっています。</li>}</ul>
         ) })}
         {Step({ n: 2, title: `質問に答える（${toAnswer.length}件）`, add: <button className="btn-text" onClick={() => form.open({ kind: 'question', preset: { from: editor?.name ?? '' } })}>追加</button>, children: (
           <ul className="divide-y divide-line">{toAnswer.map((q) => (
-            <li key={q.id} className="flex items-center gap-4 py-3"><div className="min-w-0 grow"><p className="font-medium">{q.data.title}</p><p className="text-sm text-ink-soft">{q.data.from || '匿名'} → {q.data.to || 'みんな'}</p></div><button className="btn shrink-0" onClick={() => form.open({ kind: 'question', item: q, set: { status: '回答済み' } })}>回答する</button></li>
+            <li key={q.id} className="flex items-center gap-3 py-3"><Thumb name={artFor(q.data.title, 'question')} /><div className="min-w-0 grow"><p className="font-medium">{q.data.title}</p><p className="text-sm text-ink-soft">{q.data.from || '匿名'} → {q.data.to || 'みんな'}</p></div><button className="btn shrink-0" onClick={() => form.open({ kind: 'question', item: q, set: { status: '回答済み' } })}>回答する</button></li>
           ))}{!toAnswer.length && <li className="py-3 text-sm text-ink-soft">答えを待っている質問はありません。</li>}</ul>
         ) })}
         {Step({ n: 3, title: 'やることを確認する', add: <button className="btn-text" onClick={() => form.open({ kind: 'task' })}>追加</button>, children: (
           <ul className="divide-y divide-line">{toDo.slice(0, 12).map((t) => (
             <li key={t.id} className="flex items-center"><label className="flex h-12 w-11 shrink-0 cursor-pointer items-center"><input type="checkbox" className="h-5 w-5 accent-forest" checked={false} disabled={busy === t.id} onChange={() => toggle(t)} aria-label={`${t.data.title}を完了にする`} /></label>
-              <button className="min-w-0 grow py-3 text-left hover:bg-paper" onClick={() => form.open({ kind: 'task', item: t })}><span className="block font-medium">{t.data.title}</span><span className="text-sm text-ink-soft">{t.data.assignee || '担当未定'}　{t.data.due ? `${day(t.data.due)}まで` : '期限未定'}</span></button></li>
+              <button className="min-w-0 grow py-3 text-left hover:bg-paper" onClick={() => form.open({ kind: 'task', item: t })}><span className="block font-medium">{t.data.title}</span><span className="text-sm text-ink-soft">{t.data.assignee || '担当未定'}　{t.data.due ? `${day(t.data.due)}まで` : '期限未定'}</span></button><Thumb name={artFor(t.data.title)} className="h-11 w-11 rounded-xl" /></li>
           ))}{!toDo.length && <li className="py-3 text-sm text-ink-soft">残っているものはありません。</li>}</ul>
         ) })}
         {Step({ n: 4, title: '今日のまとめ', add: null, children: (

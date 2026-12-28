@@ -1,5 +1,6 @@
 'use client';
 
+import { Scene, type ArtName } from './Art';
 import { useEffect, useRef } from 'react';
 import { useStore } from '@/lib/store';
 
@@ -14,9 +15,10 @@ export const Badge = ({ children }: { children: string }) => (
   <span className={`inline-block whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-6 ${TONES[children] ?? 'bg-[#eceeea] text-ink-soft'}`}>{children}</span>
 );
 
-export function PageHead({ title, lead, children }: { title: string; lead?: string; children?: React.ReactNode }) {
+export function PageHead({ title, lead, art, children }: { title: string; lead?: string; art?: ArtName; children?: React.ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 lg:mb-7 lg:gap-4">
+      {art && <Scene name={art} className="h-[132px] w-full rounded-3xl sm:h-[190px]" />}
       <div className="max-w-2xl">
         <h1 className="text-[30px] font-bold tracking-tight lg:text-[34px]">{title}</h1>
         {lead && <p className="mt-1 text-[15px] text-ink-soft">{lead}</p>}
@@ -36,6 +38,20 @@ export function Segment<T extends string>({ options, value, onChange, label }: {
   return (
     <div role="group" aria-label={label} className="flex rounded-xl bg-[#e3e7e1] p-1">
       {options.map((o) => { const [v, l] = typeof o === 'string' ? [o, o] : o; return <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={`min-h-[44px] min-w-0 flex-1 rounded-[9px] px-1 text-[15px] leading-tight ${v === value ? 'bg-white font-semibold text-forest shadow-sm' : 'text-ink-soft'}`}>{l}</button>; })}
+    </div>
+  );
+}
+
+/** 長い説明をたたむ */
+export const More = ({ children, label = 'くわしく' }: { children: React.ReactNode; label?: string }) => <details className="group"><summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1 text-[15px] text-forest-mid [&::-webkit-details-marker]:hidden">{label}<Chevron /></summary><div className="pb-2">{children}</div></details>;
+
+/** 進み具合の輪 */
+export function Ring({ value, size, label, children }: { value: number; size: number; label: string; children: React.ReactNode }) {
+  const v = Math.max(0, Math.min(100, value)), r = 45, len = 2 * Math.PI * r;
+  return (
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} className="relative flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 -rotate-90"><circle cx="50" cy="50" r={r} fill="none" stroke="#e3e7e1" strokeWidth="8" />{v > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke="#2f5a47" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(v / 100) * len} ${len}`} />}</svg>
+      <div className="relative">{children}</div>
     </div>
   );
 }

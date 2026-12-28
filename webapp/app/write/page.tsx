@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Thumb } from '@/components/Art';
 import { LineButtons, PageHead, Segment, useCopy } from '@/components/ui';
 import { peopleOf } from '@/lib/format';
 import { useItems, useStore } from '@/lib/store';
@@ -50,7 +51,7 @@ export default function Write() {
         <section>
           <h2 className="mb-2 px-1 text-xl font-bold">1. 何をする？</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {PURPOSES.map((x) => <button key={x.id} aria-pressed={x.id === pid} onClick={() => { change(setPid)(x.id); if (!!x.inside !== !!p.inside) setTo(null); }} className={`min-h-[56px] rounded-2xl px-3 text-left text-[15px] font-medium leading-snug ${x.id === pid ? 'bg-forest text-white' : 'bg-white'}`}>{x.label}</button>)}
+            {PURPOSES.map((x) => <button key={x.id} aria-pressed={x.id === pid} onClick={() => { change(setPid)(x.id); if (!!x.inside !== !!p.inside) setTo(null); }} className={`flex min-h-[68px] items-center gap-2.5 rounded-2xl p-2 text-left text-[15px] font-medium leading-snug ${x.id === pid ? 'bg-forest text-white' : 'bg-white'}`}><Thumb name={x.art} />{x.label}</button>)}
           </div>
         </section>
         <section>

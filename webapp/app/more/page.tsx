@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { Scene } from '@/components/Art';
 import { MORE } from '@/components/Shell';
-import { PageHead, Right } from '@/components/ui';
+import { PageHead } from '@/components/ui';
 import { useStore } from '@/lib/store';
 
 export default function More() {
@@ -12,7 +13,7 @@ export default function More() {
       <PageHead title="その他" />
       {MORE.map(([title, links]) => (
         <section key={title}><h2 className="mb-2 px-4 text-[15px] text-ink-soft">{title}</h2>
-          <ul className="group-list">{links.map(([href, l, sub]) => <li key={href}><Link href={href} className="flex min-h-[60px] items-center gap-3 px-4 py-2 hover:bg-paper"><span className="grow"><span className="block text-[17px]">{l}</span><span className="block text-sm text-ink-soft">{sub}</span></span><Right /></Link></li>)}</ul>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{links.map(([href, l, art]) => <li key={href}><Link href={href} className="block overflow-hidden rounded-2xl bg-white hover:bg-forest-pale"><Scene name={art} /><span className="flex min-h-[48px] items-center px-3 text-[15px] font-medium leading-snug">{l}</span></Link></li>)}</ul>
         </section>
       ))}
       <section><h2 className="mb-2 px-4 text-[15px] text-ink-soft">編集</h2>

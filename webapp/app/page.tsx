@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { Scene, Thumb } from '@/components/Art';
 import { useForm } from '@/components/ItemForm';
-import TaskRow, { dueText } from '@/components/TaskRow';
-import { Bar, Right } from '@/components/ui';
+import TaskRow from '@/components/TaskRow';
+import { Ring } from '@/components/ui';
 import { byUrgency, peopleOf } from '@/lib/format';
+import { photoUrl } from '@/lib/image';
 import { useItems, useToggleTask } from '@/lib/store';
 
 export default function Home() {
@@ -21,8 +23,9 @@ export default function Home() {
   const done = tasks.length - open.length;
   const rate = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
   const people = [goal?.partnerA, goal?.partnerB].filter((n): n is string => !!n).map((name) => {
+    const me = members.find((m) => m.data.name.startsWith(name));
     const mine = tasks.filter((t) => peopleOf(t.data.assignee).includes(name));
-    return { name, all: mine.length, done: mine.filter((t) => t.data.status === '完了').length, next: open.find((t) => peopleOf(t.data.assignee).includes(name)), role: members.find((m) => m.data.name.startsWith(name))?.data.role };
+    return { name, all: mine.length, done: mine.filter((t) => t.data.status === '完了').length, role: me?.data.role, photo: me?.data.photos?.[0] };
   });
 
   return (
@@ -43,24 +46,30 @@ export default function Home() {
 
       <section>
         <h2 className="mb-3 px-1 text-[22px] font-bold">みんなの進み具合</h2>
-        <div className="group-list">
-          <div className="p-4"><p className="num mb-2 flex items-baseline justify-between"><span className="font-medium">全体</span><span><b className="text-2xl">{rate}</b>%</span></p><Bar value={rate} label="全体の進み具合" /><p className="num mt-2 text-[15px] text-ink-soft">{tasks.length}件のうち{done}件が完了</p></div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="col-span-2 flex items-center gap-5 rounded-2xl bg-white p-4 sm:col-span-1 sm:flex-col sm:text-center"><Ring value={rate} size={104} label="全体の進み具合"><b className="num text-[26px] leading-none">{rate}<span className="text-sm">%</span></b></Ring><p><b className="block text-[17px]">全体</b><span className="num text-[15px] text-ink-soft">{tasks.length}件のうち{done}件が完了</span></p></div>
           {people.map((p) => (
-            <Link key={p.name} href={`/tasks/?who=${encodeURIComponent(p.name)}`} className="flex items-center gap-4 p-4 hover:bg-paper">
-              <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest-pale text-lg font-bold text-forest">{p.name[0]}</span>
-              <span className="min-w-0 grow">
-                <span className="num flex items-baseline justify-between gap-2"><b className="text-[17px]">{p.name}</b><span className="text-[15px] text-ink-soft">{p.done} / {p.all}件</span></span>
-                {p.role && <span className="block text-[13px] text-ink-soft">{p.role}</span>}
-                {p.next && <span className="mt-1 block text-[15px]">次は「{p.next.data.title}」<span className="whitespace-nowrap text-ink-soft"> {dueText(p.next.data.due)}</span></span>}
-              </span>
-              <Right />
+            <Link key={p.name} href={`/tasks/?who=${encodeURIComponent(p.name)}`} className="flex flex-col items-center rounded-2xl bg-white p-4 text-center hover:bg-forest-pale">
+              <Ring value={p.all ? (p.done / p.all) * 100 : 0} size={88} label={`${p.name}の進み具合`}>
+                {p.photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl(p.photo)} alt="" className="h-[66px] w-[66px] rounded-full object-cover" /> : <span aria-hidden="true" className="flex h-[66px] w-[66px] items-center justify-center rounded-full bg-forest-pale text-2xl font-bold text-forest">{p.name[0]}</span>}
+              </Ring>
+              <b className="mt-2 text-[17px]">{p.name}</b>
+              {p.role && <span className="text-[13px] leading-snug text-ink-soft">{p.role}</span>}
+              <span className="num mt-1 text-[15px]">{p.done} / {p.all}件</span>
             </Link>
           ))}
         </div>
       </section>
 
-      <nav aria-label="話し合うこと" className="group-list">
-        {([['/meeting/', '打ち合わせを始める', ''], ['/decisions/', '決めること', `${decisions}件`], ['/questions/', '答えを待っている質問', `${questions}件`]] as const).map(([href, l, n]) => <Link key={href} href={href} className="flex min-h-[54px] items-center gap-3 px-4 text-[17px] hover:bg-paper"><span className="grow">{l}</span><span className="num text-ink-soft">{n}</span><Right /></Link>)}
+      <section>
+        <div className="mb-2 flex items-center justify-between px-1"><h2 className="text-[22px] font-bold">木が世界へ届くまで</h2><Link href="/flow/" className="btn-text">お金の流れ</Link></div>
+        <ol className="grid grid-cols-4 gap-2">
+          {([['forest', '秋田の木'], ['craft', '職人がつくる'], ['store', '私たちが売る'], ['globe', '世界へ届く']] as const).map(([art, l]) => <li key={art} className="text-center"><Thumb name={art} className="aspect-square h-auto w-full rounded-2xl" /><span className="mt-1.5 block text-[13px] font-medium leading-snug">{l}</span></li>)}
+        </ol>
+      </section>
+
+      <nav aria-label="話し合うこと" className="grid grid-cols-3 gap-3">
+        {([['/meeting/', '打ち合わせ', 'talk', ''], ['/decisions/', '決めること', 'contract', `${decisions}件`], ['/questions/', '質問', 'question', `${questions}件`]] as const).map(([href, l, art, n]) => <Link key={href} href={href} className="relative overflow-hidden rounded-2xl bg-white text-center hover:bg-forest-pale"><Scene name={art} className="h-[84px] w-full" />{n && <span className="num absolute right-2 top-2 rounded-full bg-sun px-2 text-xs font-bold leading-6 text-white">{n}</span>}<span className="flex min-h-[44px] items-center justify-center px-1 text-[15px] font-medium">{l}</span></Link>)}
       </nav>
       {form.node}
     </div>
