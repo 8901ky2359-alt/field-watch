@@ -1,0 +1,54 @@
+'use client';
+
+import { useState } from 'react';
+import { useForm } from '@/components/ItemForm';
+import { Badge, Empty, Lines, PageHead } from '@/components/ui';
+import { yen } from '@/lib/format';
+import { photoUrl } from '@/lib/image';
+import { useItems } from '@/lib/store';
+
+export default function Products() {
+  const all = useItems('product');
+  const form = useForm();
+  const [cat, setCat] = useState('');
+  const cats = [...new Set(all.map((p) => p.data.category).filter(Boolean))];
+  const list = all.filter((p) => !cat || p.data.category === cat);
+  return (
+    <>
+      <PageHead title="商品" lead="「未確認」の項目は、製造元や所有者への確認が必要です。"><button className="btn-main" onClick={() => form.open({ kind: 'product' })}>商品を追加</button></PageHead>
+      {cats.length > 1 && <label className="mb-5 block max-w-xs text-sm">カテゴリー<select className="field mt-1" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">すべて</option>{cats.map((c) => <option key={c}>{c}</option>)}</select></label>}
+      {!list.length && <Empty>商品はまだありません。</Empty>}
+      <ul className="grid gap-5 lg:grid-cols-2">
+        {list.map((p) => {
+          const d = p.data;
+          const rows: [string, string][] = [
+            ['希望販売価格', d.price == null ? '' : d.currency === 'USD' ? `${d.price.toLocaleString()}ドル` : yen(d.price)],
+            ['原価', d.cost == null ? '' : yen(d.cost)], ['所有者への支払額', d.ownerPay == null ? '' : yen(d.ownerPay)],
+            ['製造元・職人', d.maker], ['木材', d.wood], ['サイズ', d.size], ['重量', d.weight],
+          ];
+          return (
+            <li key={p.id} className="overflow-hidden rounded-md border border-line bg-white">
+              {d.photos.length > 0 && (
+                <div className="flex snap-x snap-mandatory overflow-x-auto bg-paper" tabIndex={0} role="group" aria-label={`${d.name}の写真`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {d.photos.map((k, i) => <img key={k} src={photoUrl(k)} alt={`${d.name} 写真${i + 1}`} loading="lazy" className="aspect-[3/2] w-full shrink-0 snap-center object-cover" />)}
+                </div>
+              )}
+              <div className="p-5">
+                <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-bold">{d.name}</h2><p className="text-sm text-ink-soft">{d.category}</p></div><Badge>{d.status}</Badge></div>
+                {d.description && <div className="mt-2"><Lines lines={d.description.split('\n')} /></div>}
+                <dl className="num mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1 text-sm">
+                  {rows.map(([l, v]) => <div key={l} className="contents"><dt className="text-ink-soft">{l}</dt><dd className={v ? 'break-words' : 'text-wood-dark'}>{v || '未確認'}</dd></div>)}
+                </dl>
+                {d.moneyNote && <p className="mt-3 rounded bg-wood-pale px-3 py-2 text-sm text-wood-dark">{d.moneyNote}</p>}
+                {d.background && <details className="mt-3 text-sm"><summary className="cursor-pointer py-2 font-medium text-forest">製造背景</summary><Lines lines={d.background.split('\n')} /></details>}
+                <div className="mt-2 text-right"><button className="btn-text" onClick={() => form.open({ kind: 'product', item: p })}>編集・写真を追加</button></div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {form.node}
+    </>
+  );
+}

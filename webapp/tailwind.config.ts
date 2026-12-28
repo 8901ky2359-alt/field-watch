@@ -5,19 +5,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        before: {
-          DEFAULT: '#2563eb',
-          dark: '#1d4ed8',
-          light: '#eff6ff',
-        },
-        after: {
-          DEFAULT: '#16a34a',
-          dark: '#15803d',
-          light: '#f0fdf4',
-        },
-      },
-      borderRadius: {
-        none: '0px',
+        forest: { DEFAULT: '#1d3b2e', dark: '#142a20', mid: '#2f5a47', pale: '#e8efea' },
+        wood: { DEFAULT: '#a8672a', dark: '#7d4a1a', pale: '#f5ebde' },
+        ink: { DEFAULT: '#1c2420', soft: '#55605a' },
+        line: '#dde2dc',
+        paper: '#f6f7f4',
+        alert: { DEFAULT: '#a4312a', pale: '#fbeceb' },
       },
     },
   },

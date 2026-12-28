@@ -1,65 +1,77 @@
-import * as projectsCollection from './api/projects.js';
-import * as projectById from './api/projects/[id].js';
-import * as projectShots from './api/projects/[id]/shots.js';
-import * as imageApi from './api/image.js';
+import { editConfigured, requireEditor, requireViewer } from './lib/auth.js';
+import { HttpError, json, readJson } from './lib/http.js';
+import { createItem, deleteItem, ensureSchema, importItems, listHistory, listItems, updateItem } from './lib/store.js';
 
-const METHOD_TO_HANDLER = {
-  GET: 'onRequestGet',
-  POST: 'onRequestPost',
-  PATCH: 'onRequestPatch',
-  DELETE: 'onRequestDelete',
-  PUT: 'onRequestPut',
-};
+const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const MAX_IMAGE = 5 * 1024 * 1024;
 
-// Order matters: more specific paths must be listed before the generic
-// "/api/projects/:id" pattern so they aren't shadowed by it.
-const ROUTES = [
-  { pattern: /^\/api\/projects\/?$/, module: projectsCollection, params: [] },
-  { pattern: /^\/api\/projects\/([^/]+)\/shots\/?$/, module: projectShots, params: ['id'] },
-  { pattern: /^\/api\/projects\/([^/]+)\/?$/, module: projectById, params: ['id'] },
-  { pattern: /^\/api\/image\/?$/, module: imageApi, params: [] },
-];
+async function getImage(url, env) {
+  const key = url.searchParams.get('key') || '';
+  const obj = key.startsWith('blocky/') ? await env.PHOTOS.get(key) : null;
+  if (!obj) throw new HttpError(404, 'not_found', '写真が見つかりません');
+  return new Response(obj.body, {
+    headers: {
+      'content-type': obj.httpMetadata?.contentType || 'application/octet-stream',
+      'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=31536000, immutable',
+    },
+  });
+}
 
-export async function route(request, env, ctx) {
-  const url = new URL(request.url);
+async function putImage(request, env) {
+  const type = request.headers.get('content-type') || '';
+  const ext = Object.hasOwn(IMAGE_TYPES, type) ? IMAGE_TYPES[type] : null;
+  if (!ext) throw new HttpError(415, 'bad_type', 'JPEG・PNG・WebPの写真を選んでください');
+  if (Number(request.headers.get('content-length')) > MAX_IMAGE) throw new HttpError(413, 'too_large', '写真は5MB以内にしてください');
+  const body = await request.arrayBuffer();
+  if (!body.byteLength || body.byteLength > MAX_IMAGE) throw new HttpError(413, 'too_large', '写真は5MB以内にしてください');
+  const key = `blocky/${crypto.randomUUID()}.${ext}`;
+  await env.PHOTOS.put(key, body, { httpMetadata: { contentType: type } });
+  return json({ key }, 201);
+}
 
-  for (const r of ROUTES) {
-    const m = url.pathname.match(r.pattern);
-    if (!m) continue;
+async function api(request, env, url) {
+  const path = url.pathname.replace(/\/$/, '');
+  const { method } = request;
+  if (path === '/api/image' && method === 'GET') return getImage(url, env);
 
-    const handlerName = METHOD_TO_HANDLER[request.method];
-    const handler = handlerName && r.module[handlerName];
-    if (!handler) {
-      return new Response(JSON.stringify({ error: 'method_not_allowed' }), {
-        status: 405,
-        headers: { 'content-type': 'application/json' },
-      });
-    }
-
-    const params = {};
-    r.params.forEach((name, i) => { params[name] = decodeURIComponent(m[i + 1]); });
-
-    try {
-      return await handler({ request, env, params, waitUntil: ctx && ctx.waitUntil ? ctx.waitUntil.bind(ctx) : () => {} });
-    } catch (err) {
-      return new Response(JSON.stringify({ error: 'internal_error', message: String(err && err.message || err) }), {
-        status: 500,
-        headers: { 'content-type': 'application/json' },
-      });
-    }
+  await ensureSchema(env.DB);
+  if (method === 'GET') {
+    await requireViewer(request, env);
+    if (path === '/api/state') return json({ items: await listItems(env.DB), editConfigured: editConfigured(env) });
+    if (path === '/api/history') return json({ history: await listHistory(env.DB, url.searchParams.get('item'), Number(url.searchParams.get('before')) || 0) });
+    throw new HttpError(404, 'not_found', '見つかりません');
   }
 
-  if (url.pathname.startsWith('/api/')) {
-    return new Response(JSON.stringify({ error: 'not_found' }), {
-      status: 404,
-      headers: { 'content-type': 'application/json' },
-    });
+  const by = await requireEditor(request, env);
+  if (path === '/api/auth' && method === 'POST') return json({ ok: true });
+  if (path === '/api/image' && method === 'POST') return putImage(request, env);
+  if (path === '/api/import' && method === 'POST') return json(await importItems(env.DB, (await readJson(request, 1_500_000))?.items, by));
+  if (path === '/api/items' && method === 'POST') {
+    const body = await readJson(request, 100_000);
+    return json({ item: await createItem(env.DB, body?.kind, body?.data, by) }, 201);
   }
-
-  if (env.ASSETS) return env.ASSETS.fetch(request);
-  return new Response('Not Found', { status: 404 });
+  const id = path.match(/^\/api\/items\/([\w-]{1,80})$/)?.[1];
+  if (id && method === 'PUT') {
+    const body = await readJson(request, 100_000);
+    return json({ item: await updateItem(env.DB, id, body?.data, body?.version, by) });
+  }
+  if (id && method === 'DELETE') {
+    await deleteItem(env.DB, id, Number(url.searchParams.get('version') || NaN), by);
+    return json({ ok: true });
+  }
+  throw new HttpError(404, 'not_found', '見つかりません');
 }
 
 export default {
-  fetch: route,
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    try {
+      return await api(request, env, url);
+    } catch (e) {
+      if (e instanceof HttpError) return json({ error: e.code, message: e.message, ...e.extra }, e.status);
+      console.error(e);
+      return json({ error: 'internal', message: 'サーバーでエラーが起きました。少し待ってからやり直してください' }, 500);
+    }
+  },
 };

@@ -6,9 +6,16 @@ compatibility_date = "2024-09-23"
 directory = "webapp/out"
 binding = "ASSETS"
 
-# Reuses the same D1 database and R2 bucket already set up in the
-# Cloudflare dashboard for this project (schema.sql now defines
-# projects/shots tables for cloud-shared projects).
+# schema.sql を文字列として読み込み、初回アクセス時にテーブルを自動作成する
+[[rules]]
+type = "Text"
+globs = ["**/*.sql"]
+fallthrough = true
+
+# 既存の D1 / R2 をそのまま利用。テーブルは blocky_、写真は blocky/ で分離している。
+# 秘密の値はここに書かず、Cloudflare の「変数とシークレット」に登録する:
+#   EDIT_CODE (必須・8文字以上) … 編集用のチームコード
+#   VIEW_CODE (任意)            … 設定すると閲覧にもコードが必要になる
 [[d1_databases]]
 binding = "DB"
 database_name = "fieldwatch-db"

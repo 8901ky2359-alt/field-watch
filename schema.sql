@@ -1,24 +1,33 @@
--- 現場ビフォーアフター: クラウド共有用スキーマ (Cloudflare D1 / SQLite)
+-- BLOCKY 事業管理ポータル (Cloudflare D1 / SQLite)
+-- Worker が初回アクセス時に同じ内容を自動作成するため、手動実行は不要です。
+-- 旧アプリのテーブル (projects / shots) には触れません。
 
-DROP TABLE IF EXISTS shots;
-DROP TABLE IF EXISTS projects;
-
-CREATE TABLE projects (
-  id          TEXT PRIMARY KEY,
-  name        TEXT NOT NULL DEFAULT '',
-  count       INTEGER NOT NULL DEFAULT 1,
-  created_at  TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  updated_at  TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+CREATE TABLE IF NOT EXISTS blocky_items (
+  id         TEXT PRIMARY KEY,
+  kind       TEXT NOT NULL,             -- worker/lib/kinds.js の KINDS を参照
+  data       TEXT NOT NULL,             -- 検証済み JSON
+  version    INTEGER NOT NULL DEFAULT 1, -- 同時編集の検出用
+  deleted    INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  updated_by TEXT NOT NULL DEFAULT ''
 );
+CREATE INDEX IF NOT EXISTS blocky_items_kind ON blocky_items(kind, deleted);
 
-CREATE TABLE shots (
-  id          TEXT PRIMARY KEY,
-  project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-  idx         INTEGER NOT NULL,
-  side        TEXT NOT NULL,              -- 'before' | 'after'
-  object_key  TEXT NOT NULL,
-  created_at  TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  UNIQUE(project_id, idx, side)
+CREATE TABLE IF NOT EXISTS blocky_history (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  item_id TEXT NOT NULL,
+  kind    TEXT NOT NULL,
+  action  TEXT NOT NULL,                -- create | update | delete | import
+  title   TEXT NOT NULL,
+  changes TEXT NOT NULL DEFAULT '[]',   -- [{field, from, to}]
+  by      TEXT NOT NULL DEFAULT '',
+  at      TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS blocky_history_item ON blocky_history(item_id, id);
 
-CREATE INDEX idx_shots_project ON shots(project_id);
+CREATE TABLE IF NOT EXISTS blocky_auth_failures (
+  ip_hash TEXT NOT NULL,
+  at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS blocky_auth_failures_ip ON blocky_auth_failures(ip_hash, at);

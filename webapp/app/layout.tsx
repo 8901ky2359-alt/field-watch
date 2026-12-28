@@ -1,25 +1,20 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import SWRegister from '@/components/SWRegister';
+import { StoreProvider } from '@/lib/store';
+import Shell from '@/components/Shell';
 
 export const metadata: Metadata = {
-  title: '現場ビフォーアフター',
-  description: '作業前・作業後の写真を番号ごとに撮影・整理するオフライン対応アプリ',
+  title: 'BLOCKY 事業管理',
+  description: 'BLOCKY プロジェクトメンバー用ポータル',
+  robots: { index: false, follow: false },
 };
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 1,
-  viewportFit: 'cover',
-};
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#1d3b2e' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja">
-      <body className="min-h-screen bg-white text-slate-900">
-        <SWRegister />
-        <div className="mx-auto min-h-screen w-full max-w-md bg-white">{children}</div>
+      <body>
+        <StoreProvider><Shell>{children}</Shell></StoreProvider>
       </body>
     </html>
   );

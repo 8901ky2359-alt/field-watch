@@ -1,0 +1,75 @@
+// 使い方: README.md「テスト」を参照。空のローカルDBで起動したサーバーに対して実行する。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const BASE = process.env.BASE_URL || 'http://localhost:8787';
+const CODE = process.env.EDIT_CODE || 'local-test-code';
+const h = (code = CODE, name = 'テスト') => ({ 'content-type': 'application/json', 'x-edit-code': encodeURIComponent(code), 'x-editor': encodeURIComponent(name), 'cf-connecting-ip': '10.0.0.1' });
+const api = async (path, method = 'GET', body, headers = h()) => {
+  const res = await fetch(BASE + path, { method, headers: method === 'GET' ? {} : headers, body: body === undefined ? undefined : typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body) });
+  return { status: res.status, body: await res.json().catch(() => null) };
+};
+const task = (d = {}) => ({ kind: 'task', data: { title: '確認', status: '未着手', priority: '高', due: '2027-01-10', ...d } });
+
+test('コードなしでは編集できない', async () => {
+  assert.equal((await api('/api/items', 'POST', task(), {})).status, 401);
+  assert.equal((await api('/api/auth', 'POST')).status, 200);
+  assert.equal((await api('/api/auth', 'POST', undefined, h(CODE, ''))).body.error, 'name_required');
+});
+
+test('追加・更新・競合・履歴・削除', async () => {
+  const { status, body: { item } } = await api('/api/items', 'POST', task());
+  assert.equal(status, 201);
+  const up = await api(`/api/items/${item.id}`, 'PUT', { data: { ...item.data, status: '完了' }, version: 1 });
+  assert.equal(up.body.item.version, 2);
+  assert.equal(up.body.item.updatedBy, 'テスト');
+  assert.equal((await api(`/api/items/${item.id}`, 'PUT', { data: { ...item.data, title: '古い画面から' }, version: 1 })).status, 409);
+  assert.equal((await api(`/api/items/${item.id}?version=1`, 'DELETE')).status, 409);
+  let hist = (await api(`/api/history?item=${item.id}`)).body.history;
+  assert.deepEqual(hist.map((x) => x.action), ['update', 'create']);
+  assert.deepEqual(hist[0].changes, [{ field: 'status', from: '未着手', to: '完了' }]);
+  // 同時に保存しても成功するのは1件だけ
+  const race = await Promise.all([1, 2, 3, 4].map((n) => api(`/api/items/${item.id}`, 'PUT', { data: { ...item.data, title: `同時${n}` }, version: 2 })));
+  assert.deepEqual(race.map((r) => r.status).sort(), [200, 409, 409, 409]);
+  assert.equal((await api(`/api/items/${item.id}?version=3`, 'DELETE')).status, 200);
+  assert.ok(!(await api('/api/state')).body.items.some((i) => i.id === item.id));
+  hist = (await api(`/api/history?item=${item.id}`)).body.history;
+  assert.deepEqual(hist.map((x) => x.action), ['delete', 'update', 'update', 'create']);
+});
+
+test('不正な入力を断る', async () => {
+  for (const d of [{ title: ' ' }, { status: '謎' }, { due: '2027-02-30' }, { title: 'あ'.repeat(201) }, { note: 5 }]) {
+    const r = await api('/api/items', 'POST', task(d));
+    assert.equal(r.status, 422, JSON.stringify(d));
+    assert.ok(Object.keys(r.body.fields).length);
+  }
+  for (const b of ['{', 'null', { kind: 'constructor', data: {} }, { kind: 'x', data: {} }]) assert.ok([400, 422].includes((await api('/api/items', 'POST', b)).status));
+  assert.equal((await api('/api/items', 'POST', { kind: 'decision', data: { title: 'a', status: '決定済み' } })).status, 422);
+  assert.equal((await api('/api/items', 'POST', { kind: 'scenario', data: { name: 'a', values: { fx: -1 } } })).status, 422);
+  assert.equal((await api('/api/items', 'POST', { kind: 'product', data: { name: 'a', photos: ['projects/other.jpg'] } })).status, 422);
+});
+
+test('写真の保存と、旧アプリの写真が見えないこと', async () => {
+  const jpg = { ...h(), 'content-type': 'image/jpeg' };
+  const { status, body } = await api('/api/image', 'POST', new Uint8Array([255, 216, 255, 1]), jpg);
+  assert.equal(status, 201);
+  const img = await fetch(`${BASE}/api/image?key=${body.key}`);
+  assert.equal(img.headers.get('content-type'), 'image/jpeg');
+  assert.equal((await img.arrayBuffer()).byteLength, 4);
+  assert.equal((await api('/api/image?key=projects/a.jpg')).status, 404);
+  assert.equal((await api('/api/image', 'POST', '<svg/>', { ...h(), 'content-type': 'image/svg+xml' })).status, 415);
+});
+
+test('読み込みは何度実行しても重複しない', async () => {
+  const id = `import-${Date.now()}`;
+  const items = [{ id, kind: 'task', data: task().data }];
+  assert.deepEqual((await api('/api/import', 'POST', { items })).body, { added: 1, skipped: 0 });
+  assert.deepEqual((await api('/api/import', 'POST', { items })).body, { added: 0, skipped: 1 });
+  assert.equal((await api('/api/import', 'POST', { items: [{ id: 'x', kind: 'task', data: {} }] })).status, 422);
+});
+
+test('コードの間違いが続くと一時的に止める', async () => {
+  const codes = [];
+  for (let i = 0; i < 11; i++) codes.push((await api('/api/auth', 'POST', undefined, h('wrong'))).status);
+  assert.deepEqual(codes, [...Array(10).fill(401), 429]);
+});

@@ -1,39 +1,11 @@
-const CACHE_NAME = 'ba-shell-v1';
-
-self.addEventListener('install', () => {
-  self.skipWaiting();
-});
-
+// 以前このURLで動いていたオフラインアプリの後始末。
+// 古い画面がキャッシュから表示され続けないよう、キャッシュを消して登録を解除する。
+// 端末内に保存された写真データ（IndexedDB）には触れない。
+self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-// Stale-while-revalidate for same-origin GET requests, so the app shell and
-// its assets work offline after the first successful visit.
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(request);
-      const fetchPromise = fetch(request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            cache.put(request, response.clone());
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
-  );
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) await caches.delete(key);
+    await self.registration.unregister();
+    for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url);
+  })());
 });

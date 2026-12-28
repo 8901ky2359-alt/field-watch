@@ -2,30 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
-  border-radius: 0 !important;
+@layer base {
+  body {
+    @apply bg-paper text-ink antialiased;
+    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+    line-height: 1.75;
+    font-feature-settings: 'palt' 0;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3 { line-height: 1.4; text-wrap: balance; }
+  :focus-visible { outline: 2px solid #a8672a; outline-offset: 2px; }
+  button { touch-action: manipulation; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  dialog::backdrop { background: rgb(20 42 32 / .55); }
 }
 
-html, body {
-  height: 100%;
-  overscroll-behavior-y: none;
+@layer components {
+  .panel { @apply rounded-md border border-line bg-white p-5 sm:p-6; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded border border-forest/30 bg-white px-4 text-sm font-medium text-forest hover:bg-forest-pale; }
+  .btn-main { @apply inline-flex min-h-[44px] items-center justify-center rounded bg-forest px-5 text-sm font-medium text-white hover:bg-forest-mid; }
+  .btn-text { @apply inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }
+  /* 16px 未満だと iPhone が入力時に拡大するため text-base */
+  .field { @apply block min-h-[44px] w-full rounded border border-[#b9c2bb] bg-white px-3 py-2 text-base text-ink; }
+  .num { font-variant-numeric: tabular-nums; }
 }
 
-body {
-  background: #ffffff;
-  color: #0f172a;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button {
-  touch-action: manipulation;
-}
-
-input[type='number']::-webkit-outer-spin-button,
-input[type='number']::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-input[type='number'] {
-  -moz-appearance: textfield;
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
 }
