@@ -8,7 +8,7 @@ import { ErrorText, Modal } from './ui';
 import History from './History';
 
 type FormKind = Exclude<Kind, 'scenario'>;
-export type FormTarget = { kind: FormKind; item?: Item; preset?: Record<string, unknown> };
+export type FormTarget = { kind: FormKind; item?: Item; preset?: Record<string, unknown>; /** 開いたときに変えておく項目 */ set?: Record<string, unknown> };
 
 /** どの画面からも同じ編集フォームを開くための入口 */
 export function useForm() {
@@ -23,7 +23,7 @@ export function useForm() {
 function ItemForm({ target, onClose }: { target: FormTarget; onClose(): void }) {
   const store = useStore();
   const { kind, item } = target;
-  const [data, setData] = useState<Record<string, unknown>>(() => ({ ...blank(kind), ...target.preset, ...(item?.data as object) }));
+  const [data, setData] = useState<Record<string, unknown>>(() => ({ ...blank(kind), ...target.preset, ...(item?.data as object), ...target.set }));
   const [base, setBase] = useState(item);
   const [initial] = useState(() => JSON.stringify(data));
   const [busy, setBusy] = useState('');
@@ -89,6 +89,7 @@ function Input({ kind, field: f, value, error, onChange }: { kind: FormKind; fie
   const suggestions = useMemo(() => {
     if (!f.suggest) return [];
     const pool = items.flatMap((i) => (i.kind === kind || (f.name === 'assignee' && (i.kind === 'task' || i.kind === 'decision')) ? [(i.data as Record<string, unknown>)[f.name]] : []));
+    if (f.name === 'from' || f.name === 'to') pool.push(...items.flatMap((i) => (i.kind === 'member' && (i.data as { group: string }).group === 'core' ? [(i.data as { name: string }).name] : [])));
     return [...new Set(pool.filter((v): v is string => typeof v === 'string' && !!v))];
   }, [items, f, kind]);
   const common = { id, className: 'field', required: f.required, 'aria-invalid': !!error, 'aria-describedby': error || f.hint ? `${id}-help` : undefined };

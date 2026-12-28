@@ -155,3 +155,16 @@ export function useItems<K extends Kind>(kind: K): Item<K>[] {
   const { items } = useStore();
   return useMemo(() => (items.filter((i) => i.kind === kind) as Item<K>[]).sort(byOrder), [items, kind]);
 }
+
+export function useToggleTask() {
+  const store = useStore();
+  const [busy, setBusy] = useState('');
+  async function toggle(t: Item<'task'>) {
+    if (!store.ensureEditor() || busy) return;
+    setBusy(t.id);
+    const status = t.data.status === '完了' ? '未着手' : '完了';
+    try { await store.update(t, { ...t.data, status }); store.notify(status === '完了' ? '完了にしました' : '未着手に戻しました'); } catch (e) { store.notify((e as Error).message); }
+    setBusy('');
+  }
+  return { toggle, busy };
+}

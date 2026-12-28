@@ -5,13 +5,16 @@ import { useForm } from '@/components/ItemForm';
 import { Badge, Bar, Lines, parseBlocks } from '@/components/ui';
 import { byUrgency, day, today, yen } from '@/lib/format';
 import { TASK_STATUSES } from '@/lib/kinds';
-import { useItems } from '@/lib/store';
+import { useItems, useToggleTask } from '@/lib/store';
 
 const More = ({ href, children }: { href: string; children: string }) => <Link href={href} className="btn-text -my-2 shrink-0">{children}</Link>;
 
 export default function Dashboard() {
   const tasks = useItems('task');
   const decisions = useItems('decision');
+  const questions = useItems('question');
+  const waiting = questions.filter((q) => q.data.status === '未回答');
+  const { toggle, busy } = useToggleTask();
   const goal = useItems('goal')[0];
   const facts = useItems('section').filter((s) => s.data.page === 'dashboard');
   const form = useForm();
@@ -29,24 +32,39 @@ export default function Dashboard() {
 
   return (
     <>
-      <section className="mb-6 rounded-md bg-forest px-5 py-6 text-white sm:px-8 sm:py-8">
-        <h1 className="text-sm text-white/75">現在地</h1>
-        <p className="mt-1 text-2xl font-bold sm:text-3xl">{goal?.data.phase || 'フェーズ未設定'}</p>
-        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-          {([['タスク完了率', `${Math.round(rate)}%`, `${tasks.length}件中${done}件`], ['決まっていないこと', `${pending.length}件`, `全${decisions.length}件`],
-            ['確認待ち', `${tasks.filter((t) => t.data.status === '確認待ち').length}件`, 'タスク'], ['期限切れ', `${late}件`, 'タスク']] as const).map(([l, v, sub]) => (
-            <div key={l}><dt className="text-sm text-white/75">{l}</dt><dd className="num text-3xl font-bold">{v}</dd><dd className="text-xs text-white/75">{sub}</dd></div>
-          ))}
-        </dl>
+      <section className="-mx-4 -mt-7 mb-6 sm:-mx-8 sm:-mt-10 lg:mx-0 lg:mt-0">
+        <div className="relative h-[430px] overflow-hidden bg-[#f3e7d2] sm:h-[460px] lg:rounded-t-md">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/hero.svg" alt="朝日がのぼる秋田杉の森と、木のヨガブロック" className="absolute inset-0 h-full w-full object-cover object-[68%_100%]" />
+          <div className="relative px-5 pt-8 text-forest-dark sm:px-10 sm:pt-12">
+            <h1 className="text-[34px] font-bold leading-tight sm:text-5xl">From Akita<br />to the World.</h1>
+            <p className="mt-3 text-[15px] font-medium sm:text-lg">秋田の木材と職人の技術を世界へ</p>
+          </div>
+        </div>
+        <div className="bg-forest px-5 py-5 text-white sm:px-10 lg:rounded-b-md">
+          <p className="text-sm text-white/80">現在地　<b className="text-base text-white">{goal?.data.phase || 'フェーズ未設定'}</b></p>
+          <dl className="num mt-3 grid grid-cols-3 gap-4">
+            {([['やること', open.length, late ? `期限切れ ${late}件` : `完了 ${Math.round(rate)}%`, '/tasks/'], ['決めること', pending.length, `全${decisions.length}件`, '/decisions/'], ['未回答の質問', waiting.length, `全${questions.length}件`, '/questions/']] as const).map(([l, v, sub, href]) => (
+              <Link key={l} href={href} className="block rounded hover:bg-white/10"><dt className="text-[13px] text-white/80">{l}</dt><dd className="text-2xl font-bold sm:text-3xl">{v}<span className="ml-0.5 text-base font-normal">件</span></dd><dd className="text-xs text-white/80">{sub}</dd></Link>
+            ))}
+          </dl>
+        </div>
       </section>
+
+      <nav aria-label="メニュー" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {([['/meeting/', '打ち合わせを始める', '議題を見ながら書き込む'], ['/flow/', 'お金と販売の流れ', 'いくらで作り、どう売るか'], ['/products/', '商品', 'ブロック・家具・作品'], ['/org/', 'チーム・組織図', '誰が何を担当するか']] as const).map(([href, l, sub], i) => (
+          <Link key={href} href={href} className={`rounded-md border p-4 ${i ? 'border-line bg-white hover:border-forest/50' : 'border-wood bg-wood-pale hover:border-wood-dark'}`}><span className="block font-bold text-forest">{l}</span><span className="mt-0.5 block text-[13px] text-ink-soft">{sub}</span></Link>
+        ))}
+      </nav>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="panel">
-          <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">次にやること</h2><More href="/tasks/">すべて見る</More></div>
+          <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">これからやること</h2><More href="/tasks/">すべて見る</More></div>
           <ul className="divide-y divide-line">
             {open.slice(0, 6).map((t) => (
-              <li key={t.id}>
-                <button className="w-full py-3 text-left hover:bg-paper" onClick={() => form.open({ kind: 'task', item: t })}>
+              <li key={t.id} className="flex">
+                <label className="flex w-11 shrink-0 cursor-pointer pt-4"><input type="checkbox" className="h-5 w-5 accent-forest" checked={false} disabled={busy === t.id} onChange={() => toggle(t)} aria-label={`${t.data.title}を完了にする`} /></label>
+                <button className="min-w-0 grow py-3 text-left hover:bg-paper" onClick={() => form.open({ kind: 'task', item: t })}>
                   <span className="block font-medium">{t.data.title}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
                     <Badge>{t.data.status}</Badge><span>{t.data.assignee || '担当未定'}</span>

@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useForm } from '@/components/ItemForm';
-import { Badge, Bar, Empty, PageHead, useCopy } from '@/components/ui';
+import { Badge, Bar, Empty, LineButtons, PageHead } from '@/components/ui';
 import { byUrgency, day, daysFromNow, stamp, today } from '@/lib/format';
-import { TASK_STATUSES, type Item } from '@/lib/kinds';
-import { useItems, useStore } from '@/lib/store';
+import { TASK_STATUSES } from '@/lib/kinds';
+import { useItems, useToggleTask } from '@/lib/store';
 
 const DUE = ['すべて', '期限切れ', '7日以内', '30日以内', '期限なし'];
 const NONE = '（担当未定）';
@@ -14,14 +14,12 @@ const peopleOf = (assignee: string) => { const names = assignee.split(/[・、,�
 
 export default function Tasks() {
   const tasks = useItems('task');
-  const store = useStore();
   const form = useForm();
-  const copy = useCopy();
   const [q, setQ] = useState('');
   const [who, setWho] = useState('');
   const [state, setState] = useState('');
   const [due, setDue] = useState(DUE[0]);
-  const [busy, setBusy] = useState('');
+  const { toggle, busy } = useToggleTask();
 
   const people = [...new Set(tasks.flatMap((t) => peopleOf(t.data.assignee)))].sort();
   const words = q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
@@ -42,24 +40,17 @@ export default function Tasks() {
     .map((name) => ({ name, items: list.filter((t) => (t.data.category || 'その他') === name).sort((a, b) => Number(a.data.status === '完了') - Number(b.data.status === '完了') || byUrgency(a, b)) }))
     .filter((g) => g.items.length);
 
-  async function toggle(t: Item<'task'>) {
-    if (!store.ensureEditor() || busy) return;
-    setBusy(t.id);
-    const status = t.data.status === '完了' ? '未着手' : '完了';
-    try { await store.update(t, { ...t.data, status }); store.notify(status === '完了' ? '完了にしました' : '未着手に戻しました'); } catch (e) { store.notify((e as Error).message); }
-    setBusy('');
-  }
   function lineText() {
-    const head = `【BLOCKY タスク】${day(today())}\n${[who, state, due !== DUE[0] && due, q && `「${q}」`].filter(Boolean).join('・') || '全体'}：${list.length}件中${done}件完了（${rate}%）`;
+    const head = `【BLOCKY やること】${day(today())}\n${[who, state, due !== DUE[0] && due, q && `「${q}」`].filter(Boolean).join('・') || '全体'}：${list.length}件中${done}件完了（${rate}%）`;
     const body = groups.map((g) => `■${g.name}\n${g.items.map(({ data: d }) => `${d.status === '完了' ? '✅' : '・'}${d.title}${d.status === '完了' ? '' : `（${[d.assignee || '担当未定', d.status, d.due && `${day(d.due)}まで`].filter(Boolean).join('／')}）`}`).join('\n')}`).join('\n\n');
     return `${head}\n\n${body}\n\n${location.href}`;
   }
 
   return (
     <>
-      <PageHead title="タスク">
-        <button className="btn" disabled={!list.length} onClick={() => copy(lineText())}>LINE用にコピー</button>
-        <button className="btn-main" onClick={() => form.open({ kind: 'task' })}>タスクを追加</button>
+      <PageHead title="やること">
+        {list.length > 0 && <LineButtons text={lineText} />}
+        <button className="btn-main" onClick={() => form.open({ kind: 'task' })}>やることを追加</button>
       </PageHead>
       <div className="panel mb-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

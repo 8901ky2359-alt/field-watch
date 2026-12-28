@@ -13,6 +13,10 @@ export const KINDS = {
     title: str(200, true), detail: str(4000), assignee: str(100), due: date(),
     status: one('未決', '検討中', '決定済み'), result: str(4000), order: num(0, 1e6),
   },
+  question: {
+    title: str(200, true), body: str(4000), from: str(50), to: str(100), due: date(),
+    status: one('未回答', '回答済み'), answer: str(4000),
+  },
   product: {
     name: str(200, true), category: str(60), maker: str(100), wood: str(100), size: str(200), weight: str(100),
     cost: num(0, 1e10), price: num(0, 1e10), currency: one('JPY', 'USD'), ownerPay: num(0, 1e10), moneyNote: str(500),
@@ -24,7 +28,7 @@ export const KINDS = {
     agenda: str(6000), decisions: str(6000), next: str(6000), note: str(6000),
   },
   section: {
-    title: str(200, true), page: one('plan', 'org', 'dashboard'), tab: str(40),
+    title: str(200, true), page: one('plan', 'org', 'dashboard', 'flow'), tab: str(40),
     layout: one('text', 'cards', 'timeline', 'tags'), certainty: one('方針', '仮', '確認済み', '未確認'),
     body: str(10000), order: num(0, 1e6),
   },
@@ -105,6 +109,7 @@ export function validate(kind, input) {
     try { data[field] = clean(rule, input[field]); } catch (e) { if (typeof e !== 'string') throw e; errors[field] = e; }
   }
   if (kind === 'decision' && data.status === '決定済み' && !data.result) errors.result = '決定済みにするには決定内容が必要です';
+  if (kind === 'question' && data.status === '回答済み' && !data.answer) errors.answer = '回答済みにするには回答が必要です';
   return Object.keys(errors).length ? { errors } : { data };
 }
 

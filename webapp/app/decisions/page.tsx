@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useForm } from '@/components/ItemForm';
-import { Badge, Empty, Lines, PageHead } from '@/components/ui';
+import { Badge, Empty, LineButtons, Lines, PageHead } from '@/components/ui';
 import { day, stamp, today } from '@/lib/format';
 import { DECISION_STATUSES } from '@/lib/kinds';
 import { useItems } from '@/lib/store';
@@ -14,7 +14,7 @@ export default function Decisions() {
   const list = all.filter((d) => !tab || d.data.status === tab);
   return (
     <>
-      <PageHead title="意思決定" lead="重要事項は共同で決め、決まった内容をここに残します。"><button className="btn-main" onClick={() => form.open({ kind: 'decision' })}>議題を追加</button></PageHead>
+      <PageHead title="決めること" lead="重要事項は共同で決め、決まった内容をここに残します。"><LineButtons text={() => `【BLOCKY 決めること】${day(today())}\n${all.filter((d) => d.data.status !== '決定済み').map(({ data: d }) => `□ ${d.title}（${[d.assignee || '担当未定', d.due && `${day(d.due)}まで`].filter(Boolean).join('／')}）`).join('\n')}\n\n${location.href}`} /><button className="btn-main" onClick={() => form.open({ kind: 'decision' })}>議題を追加</button></PageHead>
       <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="状態で絞り込み">
         {['', ...DECISION_STATUSES].map((s) => <button key={s} aria-pressed={tab === s} className={tab === s ? 'btn-main px-4' : 'btn'} onClick={() => setTab(s)}>{s || 'すべて'} {all.filter((d) => !s || d.data.status === s).length}</button>)}
       </div>

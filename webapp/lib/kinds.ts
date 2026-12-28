@@ -3,18 +3,19 @@ import type { Values } from './sim';
 export type TaskStatus = '未着手' | '進行中' | '確認待ち' | '完了';
 export type Task = { title: string; assignee: string; category: string; priority: '高' | '中' | '低'; due: string; status: TaskStatus; note: string; order: number | null };
 export type Decision = { title: string; detail: string; assignee: string; due: string; status: '未決' | '検討中' | '決定済み'; result: string; order: number | null };
+export type Question = { title: string; body: string; from: string; to: string; due: string; status: '未回答' | '回答済み'; answer: string };
 export type Product = {
   name: string; category: string; maker: string; wood: string; size: string; weight: string; cost: number | null; price: number | null;
   currency: 'JPY' | 'USD'; ownerPay: number | null; moneyNote: string; status: string; description: string; background: string; photos: string[]; order: number | null;
 };
 export type Meeting = { title: string; date: string; type: string; participants: string; agenda: string; decisions: string; next: string; note: string };
-export type Section = { title: string; page: 'plan' | 'org' | 'dashboard'; tab: string; layout: 'text' | 'cards' | 'timeline' | 'tags'; certainty: string; body: string; order: number | null };
+export type Section = { title: string; page: 'plan' | 'org' | 'dashboard' | 'flow'; tab: string; layout: 'text' | 'cards' | 'timeline' | 'tags'; certainty: string; body: string; order: number | null };
 export type Member = { name: string; role: string; group: 'core' | 'maker' | 'external'; duties: string; share: string; order: number | null };
 export type Goal = { title: string; phase: string; partnerA: string; partnerB: string; target: number; actualSales: number | null; actualA: number | null; actualB: number | null; asOf: string; note: string };
 export type Basis = '仮定' | '見積' | '確定' | '実績';
 export type Scenario = { name: string; note: string; values: Partial<Values>; basis: Partial<Record<keyof Values, Basis>>; order: number | null };
 
-export type DataOf = { task: Task; decision: Decision; product: Product; meeting: Meeting; section: Section; member: Member; goal: Goal; scenario: Scenario };
+export type DataOf = { task: Task; decision: Decision; question: Question; product: Product; meeting: Meeting; section: Section; member: Member; goal: Goal; scenario: Scenario };
 export type Kind = keyof DataOf;
 export type Item<K extends Kind = Kind> = { id: string; kind: K; data: DataOf[K]; version: number; createdAt: string; updatedAt: string; updatedBy: string };
 
@@ -24,7 +25,7 @@ export type Field = {
 };
 
 export const KIND_LABEL: Record<Kind | 'import', string> = {
-  task: 'タスク', decision: '決める議題', product: '商品', meeting: '議事録', section: '資料', member: 'メンバー', goal: '目標と実績', scenario: '試算', import: 'データ',
+  task: 'やること', decision: '決めること', question: '質問', product: '商品', meeting: '議事録', section: '資料', member: 'メンバー', goal: '目標と実績', scenario: '試算', import: 'データ',
 };
 
 export const TASK_STATUSES: TaskStatus[] = ['未着手', '進行中', '確認待ち', '完了'];
@@ -47,6 +48,15 @@ export const FIELDS: Record<Exclude<Kind, 'scenario'>, Field[]> = {
     { name: 'assignee', label: '担当者', type: 'text', suggest: true },
     { name: 'detail', label: '検討内容', type: 'long' },
     { name: 'result', label: '決定内容', type: 'long', hint: '「決定済み」にするときは必ず入力してください' },
+  ],
+  question: [
+    { name: 'title', label: '質問', type: 'text', required: true },
+    { name: 'from', label: '質問する人', type: 'text', suggest: true, half: true },
+    { name: 'to', label: '答えてほしい人', type: 'text', suggest: true, half: true },
+    { name: 'body', label: '詳しい内容', type: 'long' },
+    { name: 'due', label: 'いつまでに', type: 'date', half: true },
+    { name: 'status', label: '状態', type: 'select', options: ['未回答', '回答済み'], half: true },
+    { name: 'answer', label: '回答', type: 'long', hint: '回答を書いたら、状態を「回答済み」にしてください' },
   ],
   product: [
     { name: 'name', label: '商品・作品名', type: 'text', required: true },
@@ -80,7 +90,7 @@ export const FIELDS: Record<Exclude<Kind, 'scenario'>, Field[]> = {
     { name: 'body', label: '本文', type: 'long', hint: '行頭に「### 」で小見出し、「- 」で箇条書きになります' },
     { name: 'certainty', label: '確からしさ', type: 'select', options: ['方針', '仮', '確認済み', '未確認'], half: true },
     { name: 'layout', label: '見せ方', type: 'select', options: [['text', '文章'], ['cards', 'カード（小見出しごと）'], ['timeline', 'タイムライン（小見出しごと）'], ['tags', 'タグ（箇条書き）']], half: true },
-    { name: 'page', label: '表示するページ', type: 'select', options: [['plan', '事業計画'], ['org', '組織図'], ['dashboard', 'ダッシュボード']], half: true },
+    { name: 'page', label: '表示するページ', type: 'select', options: [['plan', '事業計画'], ['org', '組織図'], ['flow', 'お金と販売の流れ'], ['dashboard', 'ホーム']], half: true },
     { name: 'tab', label: 'タブ名（事業計画のみ）', type: 'text', suggest: true, half: true },
     { name: 'order', label: '並び順', type: 'num', half: true },
   ],

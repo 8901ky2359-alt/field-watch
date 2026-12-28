@@ -7,9 +7,14 @@ import { useStore } from '@/lib/store';
 import { ErrorText, Modal } from './ui';
 
 export const NAV = [
-  ['/', 'ダッシュボード'], ['/tasks/', 'タスク'], ['/decisions/', '意思決定'], ['/plan/', '事業計画'],
-  ['/simulator/', '収益シミュレーター'], ['/products/', '商品'], ['/org/', '組織図'], ['/meetings/', '議事録・更新履歴'],
+  ['/', 'ホーム'], ['/tasks/', 'やること'], ['/decisions/', '決めること'], ['/questions/', '質問'], ['/meeting/', '打ち合わせ'],
+  ['/flow/', 'お金と販売の流れ'], ['/products/', '商品'], ['/plan/', '事業計画'], ['/org/', 'チーム・組織図'],
+  ['/simulator/', '収益シミュレーター'], ['/meetings/', '議事録・更新履歴'],
 ] as const;
+
+const ICON: Record<string, string> = {
+  '/': 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', '/tasks/': 'M4 4h16v16H4zM8 12l3 3 5-6', '/decisions/': 'M12 3v18M4 7h16M4 7l-2 7h5zM20 7l-3 7h5z', '/questions/': 'M4 4h16v12H11l-5 5v-5H4z',
+};
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -25,7 +30,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           return (
             <li key={href}>
               <Link href={href} onClick={() => setMenu(false)} aria-current={on ? 'page' : undefined}
-                className={`flex min-h-[46px] items-center rounded px-4 text-[15px] ${on ? 'bg-white font-bold text-forest' : 'text-white/85 hover:bg-white/10 hover:text-white'}`}>{label}</Link>
+                className={`flex min-h-[44px] items-center rounded px-4 text-[15px] ${on ? 'bg-white font-bold text-forest' : 'text-white/85 hover:bg-white/10 hover:text-white'}`}>{label}</Link>
             </li>
           );
         })}
@@ -48,30 +53,33 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {account}
         </div>
       </aside>
-      <header className="sticky top-0 z-30 bg-forest pt-[env(safe-area-inset-top)] lg:hidden">
-        <div className="flex h-14 items-center justify-between pl-4 pr-1">
-          <Link href="/" className="text-lg font-bold tracking-[.18em] text-white">BLOCKY</Link>
-          <button className="flex h-12 items-center gap-2 px-3 text-sm text-white" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>
-            <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={menu ? 'M4 4l12 12M16 4L4 16' : 'M2 5h16M2 10h16M2 15h16'} /></svg>
-            {menu ? '閉じる' : 'メニュー'}
-          </button>
-        </div>
-        {menu && <div id="menu" className="absolute inset-x-0 max-h-[calc(100dvh-3.5rem)] space-y-4 overflow-y-auto border-t border-white/15 bg-forest px-2 py-4 shadow-xl">{links}{account}</div>}
-      </header>
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-8 sm:py-10">
+      <header className="bg-forest px-4 pt-[env(safe-area-inset-top)] lg:hidden"><Link href="/" className="flex h-12 items-center text-lg font-bold tracking-[.18em] text-white">BLOCKY</Link></header>
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-8 sm:py-10 max-lg:pb-28">
         {s.stale && <p role="status" className="mb-5 rounded bg-wood-pale px-4 py-3 text-sm text-wood-dark">最新の情報を取得できていません。電波を確認してください。</p>}
         {s.status === 'loading' ? <p className="py-20 text-center text-ink-soft">読み込み中…</p>
           : s.status === 'error' ? <div className="panel mx-auto max-w-md space-y-4 text-center"><p>{s.error}</p><button className="btn-main" onClick={s.reload}>もう一度読み込む</button></div>
             : s.status === 'locked' ? <Unlock />
               : s.items.length === 0 ? <Setup /> : children}
       </main>
+      <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
+        {menu && <div id="menu" className="max-h-[calc(100dvh-8rem)] space-y-3 overflow-y-auto bg-forest px-2 py-4 shadow-[0_-8px_24px_rgb(0_0_0/.25)]">{links}{account}</div>}
+        <nav aria-label="よく使う画面" className="grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
+          {NAV.slice(0, 4).map(([href, label]) => {
+            const on = path.replace(/\/?$/, '/') === href;
+            return <Link key={href} href={href} onClick={() => setMenu(false)} aria-current={on ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] ${on ? 'font-bold text-forest' : 'text-ink-soft'}`}><Icon d={ICON[href]} />{label}</Link>;
+          })}
+          <button className="flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] text-ink-soft" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}><Icon d={menu ? 'M5 5l14 14M19 5L5 19' : 'M4 6h16M4 12h16M4 18h16'} />{menu ? '閉じる' : 'メニュー'}</button>
+        </nav>
+      </div>
       {s.loginOpen && <Login />}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-6 z-50 flex justify-center">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 lg:bottom-6 flex justify-center">
         {s.toast && <p className="rounded bg-forest-dark px-5 py-3 text-sm text-white shadow-lg">{s.toast}</p>}
       </div>
     </div>
   );
 }
+
+const Icon = ({ d }: { d: string }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 function Login() {
   const s = useStore();

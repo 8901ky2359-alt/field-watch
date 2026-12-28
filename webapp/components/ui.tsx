@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useStore } from '@/lib/store';
 
 const TONES: Record<string, string> = {
+  未回答: 'bg-wood-pale text-wood-dark', 回答済み: 'bg-forest text-white',
   完了: 'bg-forest text-white', 決定済み: 'bg-forest text-white', 確定: 'bg-forest text-white', 実績: 'bg-forest text-white', 確認済み: 'bg-forest text-white', 販売中: 'bg-forest text-white',
   進行中: 'bg-forest-pale text-forest', 検討中: 'bg-forest-pale text-forest', 見積: 'bg-forest-pale text-forest', 方針: 'bg-forest-pale text-forest',
   確認待ち: 'bg-wood-pale text-wood-dark', 仮: 'bg-wood-pale text-wood-dark', 仮定: 'bg-wood-pale text-wood-dark', 未確認: 'bg-wood-pale text-wood-dark',
@@ -77,6 +78,23 @@ export function Lines({ lines }: { lines: string[] }) {
   }
   flush();
   return <div className="break-words text-[15px]">{out}</div>;
+}
+
+/** LINEの送信画面を開く。URLに載らない長さのときはコピーに切り替える */
+export function LineButtons({ text, small }: { text(): string; small?: boolean }) {
+  const { notify } = useStore();
+  const copy = useCopy();
+  const cls = small ? 'btn-text' : 'btn';
+  return (
+    <>
+      <button type="button" className={cls} onClick={() => {
+        const url = `https://line.me/R/share?text=${encodeURIComponent(text())}`;
+        if (url.length > 7000) { copy(text()); return; }
+        if (!window.open(url, '_blank', 'noopener')) notify('LINEを開いています');
+      }}>LINEで送る</button>
+      <button type="button" className={cls} onClick={() => copy(text())}>文章をコピー</button>
+    </>
+  );
 }
 
 export function useCopy() {
