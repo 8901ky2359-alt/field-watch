@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from '@/components/ItemForm';
 import { AddButton, Badge, Empty, LineButtons, Lines, PageHead } from '@/components/ui';
@@ -29,6 +30,7 @@ export default function Questions() {
             {q.data.answer && <div className="mt-3 rounded bg-forest-pale px-4 py-3"><h3 className="text-sm font-bold text-forest">回答</h3><Lines lines={q.data.answer.split('\n')} /></div>}
             <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:[&>.btn]:grow">
               <span className="num mr-auto text-xs max-sm:basis-full text-ink-soft">更新 {stamp(q.updatedAt)}</span>
+              <Link className="btn" href={`/write/?about=${q.id}`}>文章をつくる</Link>
               <LineButtons text={() => text(q.data)} />
               <button className={q.data.answer ? 'btn' : 'btn-main max-sm:order-first max-sm:basis-full'} onClick={() => form.open({ kind: 'question', item: q, set: q.data.answer ? {} : { status: '回答済み' } })}>{q.data.answer ? '編集する' : '回答する'}</button>
             </div>

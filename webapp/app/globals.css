@@ -5,8 +5,8 @@
 @layer base {
   body {
     @apply bg-paper text-ink antialiased;
-    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
-    line-height: 1.75;
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+    line-height: 1.6;
     font-feature-settings: 'palt' 0;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -19,15 +19,19 @@
 }
 
 @layer components {
-  .panel { @apply rounded-md border border-line bg-white p-4 sm:p-6; }
+  .panel { @apply rounded-2xl bg-white p-4 sm:p-6; }
+  .group-list { @apply overflow-hidden rounded-2xl bg-white; }
+  .group-list > * + * { box-shadow: inset 0 1px 0 #e8ebe6; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#e6ebe6] px-4 text-[15px] font-medium text-forest hover:bg-[#dbe3dc]; }
+  .btn-main { @apply inline-flex min-h-[44px] items-center justify-center rounded-xl bg-forest px-5 text-[15px] font-semibold text-white hover:bg-forest-mid; }
+  .btn-text { @apply inline-flex min-h-[44px] items-center px-1 text-[15px] font-medium text-forest-mid hover:underline; }
+  /* 16px 未満だと iPhone が入力時に拡大するため text-base */
+  .field { @apply block min-h-[46px] w-full rounded-xl border border-[#cfd6cf] bg-white px-3 py-2 text-base text-ink; }
+  .num { font-variant-numeric: tabular-nums; }
   /* 横に並ぶボタン。スマホでは折り返さず指で送る */
   .chips { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0; scrollbar-width: none; }
   .chips > * { @apply shrink-0; }
-  .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded border border-forest/30 bg-white px-4 text-sm font-medium text-forest hover:bg-forest-pale; }
-  .btn-main { @apply inline-flex min-h-[44px] items-center justify-center rounded bg-forest px-5 text-sm font-medium text-white hover:bg-forest-mid; }
-  .btn-text { @apply inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }
   /* 16px 未満だと iPhone が入力時に拡大するため text-base */
-  .field { @apply block min-h-[44px] w-full rounded border border-[#b9c2bb] bg-white px-3 py-2 text-base text-ink; }
   .num { font-variant-numeric: tabular-nums; }
 }
 

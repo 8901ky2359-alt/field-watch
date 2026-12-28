@@ -21,8 +21,11 @@ export function daysFromNow(n: number) { const d = new Date(); d.setDate(d.getDa
 export function day(s: string) {
   if (!s) return '';
   const [y, m, d] = s.split('-').map(Number);
-  return `${y === new Date().getFullYear() ? '' : `${y}年`}${m}月${d}日`;
+  return `${Math.abs(daysUntil(s)) < 300 ? '' : `${y}年`}${m}月${d}日`;
 }
+export function daysUntil(s: string) { return Math.round((new Date(`${s}T00:00:00`).getTime() - new Date(`${today()}T00:00:00`).getTime()) / 864e5); }
+/** 「A・B」は両方の担当として扱う */
+export const peopleOf = (assignee: string) => assignee.split(/[・、,，／/]/).map((s) => s.trim()).filter(Boolean);
 export function stamp(iso: string) {
   const d = new Date(iso);
   return `${day(isoDay(d))} ${d.getHours()}:${pad(d.getMinutes())}`;

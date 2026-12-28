@@ -1,106 +1,80 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from '@/components/ItemForm';
-import { AddButton, Badge, Bar, Chevron, Empty, LineButtons, PageHead } from '@/components/ui';
-import { byUrgency, day, daysFromNow, stamp, today } from '@/lib/format';
+import TaskRow, { dueText } from '@/components/TaskRow';
+import { AddButton, Chevron, Empty, LineButtons, PageHead, Segment } from '@/components/ui';
+import { byUrgency, day, daysUntil, peopleOf, today } from '@/lib/format';
 import { TASK_STATUSES, type Item } from '@/lib/kinds';
 import { useItems, useToggleTask } from '@/lib/store';
 
-const DUE = ['すべて', '期限切れ', '7日以内', '30日以内', '期限なし'];
-const NONE = '（担当未定）';
-/** 「A・B」は両方の担当として扱う */
-const peopleOf = (assignee: string) => { const names = assignee.split(/[・、,，／/]/).map((s) => s.trim()).filter(Boolean); return names.length ? names : [NONE]; };
+const SPANS = ['遅れている', '1週間以内', '1か月以内', 'そのあと', '期限なし', '完了'] as const;
+function spanOf({ data: d }: Item<'task'>): (typeof SPANS)[number] {
+  if (d.status === '完了') return '完了';
+  if (!d.due) return '期限なし';
+  const n = daysUntil(d.due);
+  return n < 0 ? '遅れている' : n <= 7 ? '1週間以内' : n <= 31 ? '1か月以内' : 'そのあと';
+}
+const ALL = '全員';
 
 export default function Tasks() {
   const tasks = useItems('task');
+  const goal = useItems('goal')[0]?.data;
   const form = useForm();
-  const [q, setQ] = useState('');
-  const [who, setWho] = useState('');
-  const [state, setState] = useState('');
-  const [due, setDue] = useState(DUE[0]);
-  const [by, setBy] = useState<'期限順' | '分野別'>('期限順');
   const { toggle, busy } = useToggleTask();
+  const [who, setWho] = useState(ALL);
+  const [q, setQ] = useState('');
+  const [state, setState] = useState('');
+  const [span, setSpan] = useState('');
+  const [cat, setCat] = useState('');
+  useEffect(() => { const w = new URLSearchParams(location.search).get('who'); if (w) setWho(w); }, []);
 
-  const people = [...new Set(tasks.flatMap((t) => peopleOf(t.data.assignee)))].sort();
+  const main = [goal?.partnerA, goal?.partnerB].filter((n): n is string => !!n);
+  const others = [...new Set(tasks.flatMap((t) => peopleOf(t.data.assignee)))].filter((n) => !main.includes(n));
+  const cats = [...new Set(tasks.map((t) => t.data.category).filter(Boolean))];
   const words = q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
-  const list = tasks.filter(({ data: d }) => {
-    if (who && !peopleOf(d.assignee).includes(who)) return false;
-    if (state === '未完了' ? d.status === '完了' : state && d.status !== state) return false;
-    if (due === '期限なし' && d.due) return false;
-    if (due === '期限切れ' && !(d.due && d.due < today() && d.status !== '完了')) return false;
-    if (due === '7日以内' && !(d.due && d.due >= today() && d.due <= daysFromNow(7))) return false;
-    if (due === '30日以内' && !(d.due && d.due >= today() && d.due <= daysFromNow(30))) return false;
+  const list = tasks.filter((t) => {
+    const d = t.data;
+    if (who !== ALL && !peopleOf(d.assignee).includes(who)) return false;
+    if (state && d.status !== state) return false;
+    if (span && spanOf(t) !== span) return false;
+    if (cat && d.category !== cat) return false;
     const hay = `${d.title} ${d.note} ${d.category} ${d.assignee}`.normalize('NFKC').toLowerCase();
     return words.every((w) => hay.includes(w));
-  });
+  }).sort((a, b) => (a.data.due || '9999').localeCompare(b.data.due || '9999') || byUrgency(a, b));
+  const detail = !!(state || span || cat);
+  const filtered = detail || !!q;
+  const groups = SPANS.map((name) => ({ name, items: list.filter((t) => spanOf(t) === name) })).filter((g) => g.items.length);
   const done = list.filter((t) => t.data.status === '完了').length;
-  const rate = list.length ? Math.round((done / list.length) * 100) : 0;
-  const filtered = !!(q || who || state || due !== DUE[0]);
-  const span = ({ data: d }: Item<'task'>) => (d.status === '完了' ? '完了' : !d.due ? '期限なし' : d.due < today() ? '期限切れ' : d.due <= daysFromNow(7) ? '7日以内' : d.due <= daysFromNow(30) ? '30日以内' : 'それより先');
-  const keyOf = (t: Item<'task'>) => (by === '期限順' ? span(t) : t.data.category || 'その他');
-  const names = by === '期限順' ? ['期限切れ', '7日以内', '30日以内', '期限なし', 'それより先', '完了'] : [...new Set(tasks.map(keyOf))];
-  const sorted = [...list].sort((a, b) => Number(a.data.status === '完了') - Number(b.data.status === '完了') || (by === '期限順' ? (a.data.due || '9999').localeCompare(b.data.due || '9999') : 0) || byUrgency(a, b));
-  const groups = names.map((name) => ({ name, items: sorted.filter((t) => keyOf(t) === name) })).filter((g) => g.items.length);
-  // 先の予定と完了は、たたんでおく。絞り込んだときは全部見せる
-  const isOpen = (name: string) => filtered || by === '分野別' || (name !== 'それより先' && name !== '完了');
 
-  function lineText() {
-    const head = `【BLOCKY やること】${day(today())}\n${[who, state, due !== DUE[0] && due, q && `「${q}」`].filter(Boolean).join('・') || '全体'}：${list.length}件中${done}件完了（${rate}%）`;
-    const body = groups.map((g) => `■${g.name}\n${g.items.map(({ data: d }) => `${d.status === '完了' ? '✅' : '・'}${d.title}${d.status === '完了' ? '' : `（${[d.assignee || '担当未定', d.status, d.due && `${day(d.due)}まで`].filter(Boolean).join('／')}）`}`).join('\n')}`).join('\n\n');
-    return `${head}\n\n${body}\n\n${location.href}`;
-  }
+  const lineText = () => `【BLOCKY やること】${day(today())}\n${who === ALL ? '全員' : `${who}さん`}：${list.length}件中${done}件完了\n\n${groups.filter((g) => g.name !== '完了').map((g) => `■${g.name}\n${g.items.map(({ data: d }) => `・${d.title}（${d.assignee || '担当なし'}／${dueText(d.due)}）`).join('\n')}`).join('\n\n')}\n\n${location.origin}/tasks/`;
 
   return (
-    <>
-      <PageHead title="やること">
-        {list.length > 0 && <LineButtons text={lineText} />}
-        <AddButton onClick={() => form.open({ kind: 'task' })}>やることを追加</AddButton>
-      </PageHead>
-      <p className="num mb-1 flex justify-between text-sm"><span>{list.length}件中{done}件完了</span><span className="font-bold">{rate}%</span></p>
-      <Bar value={rate} label="表示中の完了率" />
-      <div className="chips mt-4" role="group" aria-label="担当者で絞り込み">
-        {['', ...people].map((n) => <button key={n} aria-pressed={who === n} className={who === n ? 'btn-main px-4' : 'btn'} onClick={() => setWho(n)}>{n || '全員'}</button>)}
+    <div className="mx-auto max-w-3xl">
+      <PageHead title="やること"><AddButton onClick={() => form.open({ kind: 'task', preset: { assignee: main.includes(who) ? who : '' } })}>追加</AddButton></PageHead>
+      <Segment label="担当者" options={[ALL, ...main]} value={who} onChange={setWho} />
+      <input type="search" enterKeyHint="search" aria-label="検索" placeholder="検索" className="mt-3 block min-h-[44px] w-full rounded-xl border-0 bg-[#e3e7e1] px-4 text-base placeholder:text-ink-soft" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="mt-1 flex items-start justify-between">
+        <details className="group grow">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1 px-1 text-[15px] text-forest-mid [&::-webkit-details-marker]:hidden">絞り込み{detail && '中'}<Chevron /></summary>
+          <div className="mb-3 grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2">
+            {([['進み具合', state, setState, TASK_STATUSES], ['期限', span, setSpan, SPANS.slice(0, 5)], ['分野', cat, setCat, cats], ...(others.length ? [['ほかの担当者', main.includes(who) || who === ALL ? '' : who, (v: string) => setWho(v || ALL), others]] : [])] as [string, string, (v: string) => void, readonly string[]][]).map(([l, v, set, opts]) => <label key={l} className="text-sm text-ink-soft">{l}<select className="field mt-1" value={v} onChange={(e) => set(e.target.value)}><option value="">すべて</option>{opts.map((o) => <option key={o}>{o}</option>)}</select></label>)}
+          </div>
+        </details>
+        {list.length > 0 && <LineButtons small text={lineText} />}
       </div>
-      <details className="group mt-3 rounded-md border border-line bg-white">
-        <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between px-4 text-sm font-medium text-forest [&::-webkit-details-marker]:hidden"><span>検索・絞り込み{(q || state || due !== DUE[0]) && <span className="ml-2 text-wood-dark">使用中</span>}</span><Chevron /></summary>
-        <div className="grid grid-cols-2 gap-3 border-t border-line p-4 lg:grid-cols-3">
-          <label className="col-span-2 text-sm lg:col-span-1">検索<input type="search" enterKeyHint="search" className="field mt-1" placeholder="名前・メモなど" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-          <label className="text-sm">状態<select className="field mt-1" value={state} onChange={(e) => setState(e.target.value)}><option value="">すべて</option><option>未完了</option>{TASK_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></label>
-          <label className="text-sm">期限<select className="field mt-1" value={due} onChange={(e) => setDue(e.target.value)}>{DUE.map((p) => <option key={p}>{p}</option>)}</select></label>
-        </div>
-      </details>
-      <div className="mb-4 mt-3 grid grid-cols-2 rounded-md border border-line bg-white p-1 sm:max-w-xs" role="group" aria-label="並べ方">
-        {(['期限順', '分野別'] as const).map((n) => <button key={n} aria-pressed={by === n} onClick={() => setBy(n)} className={`min-h-[44px] rounded text-sm ${by === n ? 'bg-forest-pale font-bold text-forest' : 'text-ink-soft'}`}>{n}</button>)}
-      </div>
-      {!groups.length && <Empty>{filtered ? '条件に合うやることはありません。' : 'やることはまだありません。'}{filtered && <button className="btn-text ml-2" onClick={() => { setQ(''); setWho(''); setState(''); setDue(DUE[0]); }}>条件を消す</button>}</Empty>}
-      <div className="space-y-4">
+      <p className="num mb-3 mt-1 px-1 text-[15px] text-ink-soft">{list.length}件中{done}件完了</p>
+      {!groups.length && <Empty>{filtered || who !== ALL ? '当てはまるものはありません。' : 'まだありません。'}</Empty>}
+      <div className="space-y-5">
         {groups.map((g) => (
-          <details key={`${by}-${g.name}-${filtered}`} open={isOpen(g.name)} className="group">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden"><h2 className={`font-bold ${g.name === '期限切れ' ? 'text-alert' : ''}`}>{g.name}</h2><span className="num mr-auto text-sm text-ink-soft">{by === '期限順' ? `${g.items.length}件` : `${g.items.filter((t) => t.data.status === '完了').length} / ${g.items.length}`}</span><Chevron /></summary>
-            <ul className="divide-y divide-line rounded-md border border-line bg-white">
-              {g.items.map((t) => {
-                const d = t.data, fin = d.status === '完了', late = !fin && !!d.due && d.due < today();
-                return (
-                  <li key={t.id} className="flex">
-                    <label className="flex w-12 shrink-0 cursor-pointer justify-center pt-4"><input type="checkbox" className="h-5 w-5 accent-forest" checked={fin} disabled={busy === t.id} onChange={() => toggle(t)} aria-label={`${d.title}を完了にする`} /></label>
-                    <button className="min-w-0 grow py-3 pr-4 text-left hover:bg-paper" onClick={() => form.open({ kind: 'task', item: t })}>
-                      <span className={`block font-medium ${fin ? 'text-ink-soft line-through' : ''}`}>{d.title}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
-                        <Badge>{d.status}</Badge>{!fin && d.priority === '高' && <span className="font-medium text-wood-dark">優先</span>}<span>{d.assignee || '担当未定'}</span>
-                        <span className={late ? 'font-bold text-alert' : ''}>{d.due ? `${day(d.due)}まで${late ? '（期限切れ）' : ''}` : '期限未定'}</span>
-                        <span className="num text-xs max-lg:hidden">更新 {stamp(t.updatedAt)}</span>
-                      </span>
-                      {d.note && <span className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm text-ink-soft">{d.note}</span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+          // 先の予定と完了はたたむ。絞り込んだときは全部見せる
+          <details key={`${g.name}-${filtered}`} open={filtered || (g.name !== 'そのあと' && g.name !== '完了')} className="group">
+            <summary className="mb-1 flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-1 [&::-webkit-details-marker]:hidden"><h2 className={`text-xl font-bold ${g.name === '遅れている' ? 'text-alert' : ''}`}>{g.name}</h2><span className="num mr-auto text-[15px] text-ink-soft">{g.items.length}</span><Chevron /></summary>
+            <ul className="group-list">{g.items.map((t) => <TaskRow key={t.id} task={t} busy={busy === t.id} onToggle={() => toggle(t)} onOpen={() => form.open({ kind: 'task', item: t })} />)}</ul>
           </details>
         ))}
       </div>
       {form.node}
-    </>
+    </div>
   );
 }

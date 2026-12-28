@@ -2,75 +2,52 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { ErrorText, Modal } from './ui';
 
-export const NAV = [
-  ['/', 'ホーム'], ['/tasks/', 'やること'], ['/decisions/', '決めること'], ['/questions/', '質問'], ['/meeting/', '打ち合わせ'],
-  ['/flow/', 'お金と販売の流れ'], ['/products/', '商品'], ['/plan/', '事業計画'], ['/org/', 'チーム・組織図'],
-  ['/simulator/', '収益シミュレーター'], ['/meetings/', '議事録・更新履歴'],
+const TABS = [['/', 'ホーム'], ['/tasks/', 'やること'], ['/write/', '文章'], ['/more/', 'その他']] as const;
+export const MORE = [
+  ['話し合う', [['/meeting/', '打ち合わせ', '上から順に話して、議事録までつくる'], ['/decisions/', '決めること', 'まだ決まっていないこと'], ['/questions/', '質問', '聞きたいことと、その答え'], ['/meetings/', '議事録・更新履歴', 'これまでの記録']]],
+  ['商品とお金', [['/products/', '商品', '価格・サイズ・写真'], ['/flow/', 'お金と販売の流れ', 'いくらで作り、どう売るか'], ['/simulator/', '収益シミュレーター', '数字を変えて試算する']]],
+  ['事業のこと', [['/org/', 'チーム', '誰が何を担当するか'], ['/plan/', '事業計画', '目指す姿と進め方']]],
 ] as const;
 
 const ICON: Record<string, string> = {
-  '/': 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', '/tasks/': 'M4 4h16v16H4zM8 12l3 3 5-6', '/decisions/': 'M12 3v18M4 7h16M4 7l-2 7h5zM20 7l-3 7h5z', '/questions/': 'M4 4h16v12H11l-5 5v-5H4z',
+  '/': 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', '/tasks/': 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6', '/write/': 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', '/more/': 'M5 12h.01M12 12h.01M19 12h.01',
 };
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const s = useStore();
-  const [menu, setMenu] = useState(false);
-  useEffect(() => setMenu(false), [path]);
-
-  const links = (
-    <nav aria-label="メイン">
-      <ul>
-        {NAV.map(([href, label]) => {
-          const on = path.replace(/\/?$/, '/') === href;
-          return (
-            <li key={href}>
-              <Link href={href} onClick={() => setMenu(false)} aria-current={on ? 'page' : undefined}
-                className={`flex min-h-[44px] items-center rounded px-4 text-[15px] ${on ? 'bg-white font-bold text-forest' : 'text-white/85 hover:bg-white/10 hover:text-white'}`}>{label}</Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-  const account = (
-    <div className="px-4 text-sm text-white/80">
-      {s.editor ? <><p>{s.editor.name}さんが編集中</p><button className="min-h-[44px] underline underline-offset-4" onClick={s.logout}>編集を終了</button></>
-        : <button className="min-h-[44px] w-full rounded border border-white/40 text-white hover:bg-white/10" onClick={() => { setMenu(false); s.setLoginOpen(true); }}>編集する</button>}
-    </div>
-  );
+  const here = path.replace(/\/?$/, '/');
+  const isTab = TABS.some(([h]) => h === here);
+  const side = (href: string, label: string) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined} className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] ${here === href ? 'bg-forest font-semibold text-white' : 'hover:bg-[#e3e7e1]'}`}>{ICON[href] && <Icon d={ICON[href]} />}{label}</Link>;
 
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="lg:grid lg:min-h-screen lg:grid-cols-[240px_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-3">本文へ移動</a>
-      <aside className="hidden bg-forest lg:block">
-        <div className="sticky top-0 flex h-screen flex-col justify-between overflow-y-auto px-3 py-7">
-          <div><p className="mb-7 px-4 text-xl font-bold tracking-[.18em] text-white">BLOCKY</p>{links}</div>
-          {account}
-        </div>
+      <aside className="hidden border-r border-line lg:block">
+        <nav aria-label="メイン" className="sticky top-0 h-screen overflow-y-auto px-3 py-7">
+          <p className="mb-5 px-3 text-xl font-bold tracking-[.16em] text-forest">BLOCKY</p>
+          {TABS.slice(0, 3).map(([h, l]) => side(h, l))}
+          {MORE.map(([title, links]) => <div key={title} className="mt-5"><p className="mb-1 px-3 text-xs text-ink-soft">{title}</p>{links.map(([h, l]) => side(h, l))}</div>)}
+        </nav>
       </aside>
-      <header className="bg-forest px-4 pt-[env(safe-area-inset-top)] lg:hidden"><Link href="/" className="flex h-12 items-center text-lg font-bold tracking-[.18em] text-white">BLOCKY</Link></header>
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-8 lg:py-10 max-lg:pb-44">
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-44 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-8 lg:py-10">
+        {!isTab && s.status === 'ready' && <Link href="/more/" className="mb-1 inline-flex min-h-[44px] items-center gap-1 pr-4 text-[17px] text-forest-mid lg:hidden"><Icon d="M15 5l-7 7 7 7" />その他</Link>}
         {s.stale && <p role="status" className="mb-5 rounded bg-wood-pale px-4 py-3 text-sm text-wood-dark">最新の情報を取得できていません。電波を確認してください。</p>}
         {s.status === 'loading' ? <p className="py-20 text-center text-ink-soft">読み込み中…</p>
           : s.status === 'error' ? <div className="panel mx-auto max-w-md space-y-4 text-center"><p>{s.error}</p><button className="btn-main" onClick={s.reload}>もう一度読み込む</button></div>
             : s.status === 'locked' ? <Unlock />
               : s.items.length === 0 ? <Setup /> : children}
       </main>
-      <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        {menu && <div id="menu" className="max-h-[calc(100dvh-8rem)] space-y-3 overflow-y-auto bg-forest px-2 py-4 shadow-[0_-8px_24px_rgb(0_0_0/.25)]">{links}{account}</div>}
-        <nav aria-label="よく使う画面" className="grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
-          {NAV.slice(0, 4).map(([href, label]) => {
-            const on = path.replace(/\/?$/, '/') === href;
-            return <Link key={href} href={href} onClick={() => setMenu(false)} aria-current={on ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs ${on ? 'font-bold text-forest' : 'text-ink-soft'}`}><Icon d={ICON[href]} />{label}</Link>;
-          })}
-          <button className="flex h-16 flex-col items-center justify-center gap-0.5 text-xs text-ink-soft" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}><Icon d={menu ? 'M5 5l14 14M19 5L5 19' : 'M4 6h16M4 12h16M4 18h16'} />{menu ? '閉じる' : 'メニュー'}</button>
-        </nav>
-      </div>
+      <nav aria-label="メニュー" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        {TABS.map(([href, label]) => {
+          const on = href === here || (href === '/more/' && !isTab);
+          return <Link key={href} href={href} aria-current={href === here ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs ${on ? 'font-semibold text-forest' : 'text-[#66716a]'}`}><Icon d={ICON[href]} bold={on} />{label}</Link>;
+        })}
+      </nav>
       {s.loginOpen && <Login />}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-40 z-50 lg:bottom-6 flex justify-center">
         {s.toast && <p className="rounded bg-forest-dark px-5 py-3 text-sm text-white shadow-lg">{s.toast}</p>}
@@ -79,7 +56,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-const Icon = ({ d }: { d: string }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+const Icon = ({ d, bold }: { d: string; bold?: boolean }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bold ? 2.4 : d.includes('h.01') ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 function Login() {
   const s = useStore();

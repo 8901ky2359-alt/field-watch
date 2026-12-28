@@ -80,12 +80,12 @@ export default function Simulator() {
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-line bg-paper px-4 pb-2 pt-2 sm:-mx-8 sm:px-8 lg:hidden">
         <p className="num mb-2 flex justify-between text-sm"><span>1人あたり <b>{yen(Math.min(r.a.total, r.b.total))}</b></span><span>目標の <b>{count(Math.min(r.a.rate, r.b.rate), 1)}%</b></span></p>
-        <div className="grid grid-cols-2 rounded-md border border-line bg-white p-1" role="group" aria-label="表示の切り替え">
+        <div className="grid grid-cols-2 rounded-2xl bg-white p-1" role="group" aria-label="表示の切り替え">
           {(['結果', '条件'] as const).map((n) => <button key={n} aria-pressed={view === n} onClick={() => setView(n)} className={`min-h-[44px] rounded text-[15px] ${view === n ? 'bg-forest font-bold text-white' : 'text-ink-soft'}`}>{n === '条件' ? '条件を変える' : n}</button>)}
         </div>
       </div>
 
-      <section className={`${view === '結果' ? '' : 'max-lg:hidden'} mb-6 rounded-md bg-forest p-5 text-white sm:p-7`} aria-label="試算結果のまとめ">
+      <section className={`${view === '結果' ? '' : 'max-lg:hidden'} mb-6 rounded-2xl bg-forest p-5 text-white sm:p-7`} aria-label="試算結果のまとめ">
         <dl className="num grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
           {([['月間販売総額', r.monthSales], ['年間販売総額', r.year.sales], [`${count(values.years, 1)}年間の累計販売総額`, r.total.sales], [`${count(values.years, 1)}年間の分配可能利益`, r.total.profit]] as const).map(([l, v]) => <div key={l}><dt className="text-sm text-white/75">{l}</dt><dd className="text-xl font-bold sm:text-2xl">{yen(v)}</dd></div>)}
         </dl>

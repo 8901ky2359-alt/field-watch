@@ -22,6 +22,7 @@ export type Item<K extends Kind = Kind> = { id: string; kind: K; data: DataOf[K]
 export type Field = {
   name: string; label: string; type: 'text' | 'long' | 'select' | 'date' | 'num' | 'photos';
   options?: string[] | [string, string][]; suggest?: boolean; required?: boolean; hint?: string; half?: boolean;
+  /** ボタンで選ぶ */ seg?: boolean; /** 担当者をボタンで選べるようにする */ people?: boolean; /** 「くわしい項目」にたたむ */ more?: boolean;
 };
 
 export const KIND_LABEL: Record<Kind | 'import', string> = {
@@ -33,20 +34,20 @@ export const DECISION_STATUSES = ['未決', '検討中', '決定済み'];
 
 export const FIELDS: Record<Exclude<Kind, 'scenario'>, Field[]> = {
   task: [
-    { name: 'title', label: 'タスク名', type: 'text', required: true },
-    { name: 'status', label: 'ステータス', type: 'select', options: TASK_STATUSES, half: true },
-    { name: 'priority', label: '優先順位', type: 'select', options: ['高', '中', '低'], half: true },
-    { name: 'assignee', label: '担当者', type: 'text', suggest: true, half: true },
-    { name: 'due', label: '期限', type: 'date', half: true },
-    { name: 'category', label: 'カテゴリー', type: 'text', suggest: true },
-    { name: 'note', label: '補足・進捗メモ', type: 'long' },
+    { name: 'title', label: '何を', type: 'text', required: true },
+    { name: 'assignee', label: '誰が', type: 'text', people: true },
+    { name: 'due', label: 'いつまでに', type: 'date' },
+    { name: 'status', label: '進み具合', type: 'select', options: TASK_STATUSES, seg: true },
+    { name: 'note', label: 'メモ', type: 'long' },
+    { name: 'priority', label: '優先順位', type: 'select', options: ['高', '中', '低'], half: true, more: true },
+    { name: 'category', label: '分野', type: 'text', suggest: true, half: true, more: true },
   ],
   decision: [
-    { name: 'title', label: '決定する議題', type: 'text', required: true },
-    { name: 'status', label: '状態', type: 'select', options: DECISION_STATUSES, half: true },
-    { name: 'due', label: '決定期限', type: 'date', half: true },
-    { name: 'assignee', label: '担当者', type: 'text', suggest: true },
+    { name: 'title', label: '何を決める', type: 'text', required: true },
     { name: 'detail', label: '検討内容', type: 'long' },
+    { name: 'assignee', label: '誰が決める', type: 'text', people: true },
+    { name: 'due', label: 'いつまでに', type: 'date' },
+    { name: 'status', label: '状態', type: 'select', options: DECISION_STATUSES, seg: true },
     { name: 'result', label: '決定内容', type: 'long', hint: '「決定済み」にするときは必ず入力してください' },
   ],
   question: [
@@ -54,26 +55,26 @@ export const FIELDS: Record<Exclude<Kind, 'scenario'>, Field[]> = {
     { name: 'from', label: '質問する人', type: 'text', suggest: true, half: true },
     { name: 'to', label: '答えてほしい人', type: 'text', suggest: true, half: true },
     { name: 'body', label: '詳しい内容', type: 'long' },
-    { name: 'due', label: 'いつまでに', type: 'date', half: true },
-    { name: 'status', label: '状態', type: 'select', options: ['未回答', '回答済み'], half: true },
+    { name: 'due', label: 'いつまでに', type: 'date' },
+    { name: 'status', label: '状態', type: 'select', options: ['未回答', '回答済み'], seg: true },
     { name: 'answer', label: '回答', type: 'long', hint: '回答を書いたら、状態を「回答済み」にしてください' },
   ],
   product: [
     { name: 'name', label: '商品・作品名', type: 'text', required: true },
     { name: 'photos', label: '写真', type: 'photos' },
     { name: 'status', label: '販売状況', type: 'select', options: ['企画中', '確認中', '試作中', '販売準備中', '販売中', '売約済み', '停止'], half: true },
-    { name: 'category', label: 'カテゴリー', type: 'text', suggest: true, half: true },
+    { name: 'category', label: 'カテゴリー', type: 'text', suggest: true, half: true, more: true },
     { name: 'price', label: '希望販売価格', type: 'num', half: true },
     { name: 'currency', label: '販売価格の通貨', type: 'select', options: [['JPY', '円'], ['USD', 'ドル']], half: true },
     { name: 'cost', label: '原価（円）', type: 'num', half: true },
-    { name: 'ownerPay', label: '所有者への支払額（円）', type: 'num', half: true },
-    { name: 'moneyNote', label: '金額の補足', type: 'text', hint: '見積・仮定・確定の区別や価格帯など' },
-    { name: 'maker', label: '製造元・職人', type: 'text', suggest: true, half: true },
-    { name: 'wood', label: '木材の種類', type: 'text', suggest: true, half: true },
-    { name: 'size', label: 'サイズ', type: 'text', half: true },
-    { name: 'weight', label: '重量', type: 'text', half: true },
+    { name: 'ownerPay', label: '所有者への支払額（円）', type: 'num', half: true, more: true },
+    { name: 'moneyNote', label: '金額の補足', type: 'text', hint: '見積・仮定・確定の区別や価格帯など', more: true },
+    { name: 'maker', label: '製造元・職人', type: 'text', suggest: true, half: true, more: true },
+    { name: 'wood', label: '木材の種類', type: 'text', suggest: true, half: true, more: true },
+    { name: 'size', label: 'サイズ', type: 'text', half: true, more: true },
+    { name: 'weight', label: '重量', type: 'text', half: true, more: true },
     { name: 'description', label: '商品説明', type: 'long' },
-    { name: 'background', label: '製造背景', type: 'long' },
+    { name: 'background', label: '製造背景', type: 'long', more: true },
   ],
   meeting: [
     { name: 'title', label: '件名', type: 'text', required: true },
@@ -90,7 +91,7 @@ export const FIELDS: Record<Exclude<Kind, 'scenario'>, Field[]> = {
     { name: 'body', label: '本文', type: 'long', hint: '行頭に「### 」で小見出し、「- 」で箇条書きになります' },
     { name: 'certainty', label: '確からしさ', type: 'select', options: ['方針', '仮', '確認済み', '未確認'], half: true },
     { name: 'layout', label: '見せ方', type: 'select', options: [['text', '文章'], ['cards', 'カード（小見出しごと）'], ['timeline', 'タイムライン（小見出しごと）'], ['tags', 'タグ（箇条書き）']], half: true },
-    { name: 'page', label: '表示するページ', type: 'select', options: [['plan', '事業計画'], ['org', '組織図'], ['flow', 'お金と販売の流れ'], ['dashboard', 'ホーム']], half: true },
+    { name: 'page', label: '表示するページ', type: 'select', options: [['plan', '事業計画'], ['org', 'チーム'], ['flow', 'お金と販売の流れ'], ['dashboard', 'ホーム']], half: true },
     { name: 'tab', label: 'タブ名（事業計画のみ）', type: 'text', suggest: true, half: true },
     { name: 'order', label: '並び順', type: 'num', half: true },
   ],

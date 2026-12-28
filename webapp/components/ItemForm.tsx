@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';
 import { blank, FIELDS, KIND_LABEL, type Field, type Item, type Kind } from '@/lib/kinds';
 import { photoUrl, shrink } from '@/lib/image';
-import { ApiError, useStore } from '@/lib/store';
-import { ErrorText, Modal } from './ui';
+import { ApiError, useItems, useStore } from '@/lib/store';
+import { day } from '@/lib/format';
+import { Badge, Chevron, ErrorText, Lines, Modal, Segment } from './ui';
 import History from './History';
 
 type FormKind = Exclude<Kind, 'scenario'>;
@@ -13,11 +15,32 @@ export type FormTarget = { kind: FormKind; item?: Item; preset?: Record<string, 
 /** どの画面からも同じ編集フォームを開くための入口 */
 export function useForm() {
   const [target, setTarget] = useState<FormTarget | null>(null);
-  const { ensureEditor } = useStore();
+  const { ensureEditor, editor } = useStore();
   return {
-    open: (t: FormTarget) => { if (ensureEditor()) setTarget(t); },
-    node: target && <ItemForm key={target.item?.id ?? 'new'} target={target} onClose={() => setTarget(null)} />,
+    // 既にある内容は、編集コードがなくても見られる
+    open: (t: FormTarget) => { if (t.item || ensureEditor()) setTarget(t); },
+    node: target && (!editor && target.item) ? <ReadView target={target} onClose={() => setTarget(null)} /> : target && <ItemForm key={target.item?.id ?? 'new'} target={target} onClose={() => setTarget(null)} />,
   };
+}
+
+const WRITABLE = ['task', 'decision', 'question'];
+const WriteLink = ({ item }: { item: Item }) => <Link href={`/write/?about=${item.id}`} className="btn w-full">これについて文章をつくる</Link>;
+
+function ReadView({ target: { kind, item }, onClose }: { target: FormTarget; onClose(): void }) {
+  const { setLoginOpen } = useStore();
+  const d = item!.data as Record<string, unknown>;
+  return (
+    <Modal wide title={KIND_LABEL[kind]} onClose={onClose}>
+      <dl className="space-y-4">
+        {FIELDS[kind].filter((f) => d[f.name] && f.type !== 'photos' && f.name !== 'order' && f.name !== 'layout' && f.name !== 'page').map((f) => (
+          <div key={f.name}><dt className="text-sm text-ink-soft">{f.label}</dt><dd className={f.name === 'title' || f.name === 'name' ? 'text-xl font-bold' : ''}>
+            {f.type === 'date' ? day(d[f.name] as string) : f.name === 'status' ? <Badge>{d[f.name] as string}</Badge> : f.type === 'long' ? <Lines lines={(d[f.name] as string).split('\n')} /> : typeof d[f.name] === 'number' ? (d[f.name] as number).toLocaleString() : String(d[f.name])}
+          </dd></div>
+        ))}
+      </dl>
+      <div className="mt-6 space-y-2">{WRITABLE.includes(kind) && <WriteLink item={item!} />}<button className="btn-main w-full" onClick={() => setLoginOpen(true)}>編集する</button></div>
+    </Modal>
+  );
 }
 
 function ItemForm({ target, onClose }: { target: FormTarget; onClose(): void }) {
@@ -55,11 +78,17 @@ function ItemForm({ target, onClose }: { target: FormTarget; onClose(): void }) 
         if (item && !current) { setError('このデータはほかの人が削除しました。'); return; }
         run('save', () => (current ? store.update(current, data) : store.create(kind, data)), '保存しました');
       }}>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-4">{FIELDS[kind].map((f) => (
-          <div key={f.name} className={f.half ? f.type === 'date' || f.type === 'num' || f.type === 'select' ? 'col-span-1' : 'col-span-2 min-[420px]:col-span-1' : 'col-span-2'}>
-            <Input kind={kind} field={f} value={data[f.name]} error={fields[f.name]} onChange={(v) => set(f.name, v)} />
-          </div>
-        ))}</div>
+        {[false, true].map((more) => {
+          const list = FIELDS[kind].filter((f) => !!f.more === more);
+          const grid = (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5">
+              {list.map((f) => <div key={f.name} className={f.half ? (f.type === 'text' ? 'col-span-2 min-[420px]:col-span-1' : 'col-span-1') : 'col-span-2'}><Input kind={kind} field={f} value={data[f.name]} error={fields[f.name]} onChange={(v) => set(f.name, v)} /></div>)}
+            </div>
+          );
+          if (!more) return <div key="main">{grid}</div>;
+          return list.length > 0 && <details key="more" className="group mt-4" open={list.some((f) => fields[f.name]) || undefined}><summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-[15px] text-ink-soft [&::-webkit-details-marker]:hidden">くわしい項目<Chevron /></summary><div className="pt-2">{grid}</div></details>;
+        })}
+        {item && WRITABLE.includes(kind) && <div className="mt-5"><WriteLink item={item} /></div>}
         <div className="sticky bottom-0 -mx-4 mt-5 space-y-3 border-t border-line bg-white px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-5 sm:px-5">
           <ErrorText>{error}</ErrorText>
           {ask ? (
@@ -96,8 +125,10 @@ function Input({ kind, field: f, value, error, onChange }: { kind: FormKind; fie
   const text = (value as string) ?? '';
   return (
     <>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">{f.label}{f.required && <span className="ml-1 text-xs font-normal text-alert">必須</span>}</label>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink-soft">{f.label}{f.required && <span className="ml-1 text-xs font-normal text-alert">必須</span>}</label>
       {f.type === 'long' ? <textarea {...common} rows={f.name === 'body' ? 10 : 3} value={text} onChange={(e) => onChange(e.target.value)} />
+        : f.seg ? <Segment label={f.label} options={f.options as string[]} value={text} onChange={onChange} />
+        : f.people ? <People common={common} value={text} onChange={onChange} />
         : f.type === 'select' ? (
           <select {...common} value={text} onChange={(e) => onChange(e.target.value)}>
             {f.options!.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option>; })}
@@ -108,6 +139,18 @@ function Input({ kind, field: f, value, error, onChange }: { kind: FormKind; fie
       {suggestions.length > 0 && <datalist id={`${id}-list`}>{suggestions.map((s) => <option key={s} value={s} />)}</datalist>}
       {(error || f.hint) && <p id={`${id}-help`} className={`mt-1 text-xs ${error ? 'text-alert' : 'text-ink-soft'}`}>{error || f.hint}</p>}
     </>
+  );
+}
+
+function People({ common, value, onChange }: { common: React.InputHTMLAttributes<HTMLInputElement>; value: string; onChange(v: string): void }) {
+  const goal = useItems('goal')[0]?.data;
+  const names = goal ? [goal.partnerA, goal.partnerB, `${goal.partnerA}・${goal.partnerB}`].filter((n) => n && n !== '・') : [];
+  const [other, setOther] = useState(!!value && !names.includes(value));
+  return (
+    <div className="space-y-2">
+      <Segment label="誰が" options={[...names.map((n) => (n.includes('・') ? [n, 'ふたり'] as const : n)), ['ほか', 'ほか'] as const]} value={other ? 'ほか' : value} onChange={(v) => { setOther(v === 'ほか'); onChange(v === 'ほか' ? '' : v); }} />
+      {(other || !names.length) && <input {...common} type="text" placeholder="名前" value={value} onChange={(e) => onChange(e.target.value)} />}
+    </div>
   );
 }
 

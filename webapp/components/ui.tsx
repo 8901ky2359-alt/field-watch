@@ -11,15 +11,15 @@ const TONES: Record<string, string> = {
   期限切れ: 'bg-alert-pale text-alert',
 };
 export const Badge = ({ children }: { children: string }) => (
-  <span className={`inline-block whitespace-nowrap rounded px-2 text-xs font-medium leading-6 ${TONES[children] ?? 'border border-line bg-white text-ink-soft leading-[22px]'}`}>{children}</span>
+  <span className={`inline-block whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-6 ${TONES[children] ?? 'bg-[#eceeea] text-ink-soft'}`}>{children}</span>
 );
 
 export function PageHead({ title, lead, children }: { title: string; lead?: string; children?: React.ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 lg:mb-7 lg:gap-4">
       <div className="max-w-2xl">
-        <h1 className="text-[22px] font-bold lg:text-[28px]">{title}</h1>
-        {lead && <p className="mt-1 text-sm text-ink-soft">{lead}</p>}
+        <h1 className="text-[30px] font-bold tracking-tight lg:text-[34px]">{title}</h1>
+        {lead && <p className="mt-1 text-[15px] text-ink-soft">{lead}</p>}
       </div>
       {children && <div className="flex w-full gap-2 empty:hidden sm:w-auto [&>.btn]:grow [&>.btn]:px-3">{children}</div>}
     </div>
@@ -30,6 +30,15 @@ export function PageHead({ title, lead, children }: { title: string; lead?: stri
 export const AddButton = ({ children, onClick }: { children: string; onClick(): void }) => (
   <button type="button" onClick={onClick} className="btn-main max-lg:fixed max-lg:bottom-[calc(5rem+env(safe-area-inset-bottom))] max-lg:right-4 max-lg:z-20 max-lg:h-14 max-lg:rounded-full max-lg:px-6 max-lg:text-[15px] max-lg:font-bold max-lg:shadow-[0_4px_16px_rgb(0_0_0/.3)]"><span aria-hidden="true" className="mr-1.5 text-xl leading-none lg:hidden">＋</span>{children}</button>
 );
+
+/** iPhone風の切り替え */
+export function Segment<T extends string>({ options, value, onChange, label }: { options: readonly (T | readonly [T, string])[]; value: T; onChange(v: T): void; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="flex rounded-xl bg-[#e3e7e1] p-1">
+      {options.map((o) => { const [v, l] = typeof o === 'string' ? [o, o] : o; return <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={`min-h-[44px] min-w-0 flex-1 rounded-[9px] px-1 text-[15px] leading-tight ${v === value ? 'bg-white font-semibold text-forest shadow-sm' : 'text-ink-soft'}`}>{l}</button>; })}
+    </div>
+  );
+}
 
 export const Bar = ({ value, label }: { value: number; label: string }) => (
   <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-[#dfe6e0]">
@@ -49,7 +58,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, []);
   return (
     <dialog ref={ref} aria-label={title} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }}
-      className={`${wide ? 'max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none sm:max-w-2xl' : 'max-w-md'} m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-md bg-white p-0 text-ink`}>
+      className={`${wide ? 'max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none sm:max-w-xl' : 'max-w-md'} m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 text-ink`}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white pb-2 pl-4 pr-2 pt-[max(.5rem,env(safe-area-inset-top))] sm:pl-5">
         <h2 className="font-bold">{title}</h2>
         <button type="button" className="btn-text" onClick={onClose}>閉じる</button>
@@ -94,19 +103,19 @@ export function LineButtons({ text, small }: { text(): string; small?: boolean }
     <>
       <button type="button" className={cls} onClick={() => {
         const url = `https://line.me/R/share?text=${encodeURIComponent(text())}`;
-        if (url.length > 7000) { copy(text()); return; }
+        if (url.length > 7000) { copy(text(), '長いのでコピーしました。LINEに貼り付けてください'); return; }
         if (!window.open(url, '_blank', 'noopener')) notify('LINEを開いています');
       }}>LINEで送る</button>
-      <button type="button" className={cls} onClick={() => copy(text())}>文章をコピー</button>
     </>
   );
 }
 
 export function useCopy() {
   const { notify } = useStore();
-  return async (text: string) => {
-    try { await navigator.clipboard.writeText(text); notify('コピーしました。LINEに貼り付けてください'); } catch { notify('コピーできませんでした。文章を長押ししてコピーしてください'); }
+  return async (text: string, done = 'コピーしました') => {
+    try { await navigator.clipboard.writeText(text); notify(done); } catch { notify('コピーできませんでした。文章を長押ししてコピーしてください'); }
   };
 }
 
+export const Right = () => <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#a3aca5" strokeWidth="2.4" aria-hidden="true" className="shrink-0"><path d="M7 4l6 6-6 6" /></svg>;
 export const Chevron = () => <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180"><path d="M4 7l6 6 6-6" /></svg>;
