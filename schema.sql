@@ -31,3 +31,12 @@ CREATE TABLE IF NOT EXISTS portal_auth_failures (
   at      INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS portal_auth_failures_ip ON portal_auth_failures(ip_hash, at);
+
+-- お客さんのアンケート。連絡先を含むので portal_items や更新履歴とは分け、消すときは行ごと消す
+CREATE TABLE IF NOT EXISTS portal_survey (
+  id     TEXT PRIMARY KEY,              -- 回答する端末が決めた番号（二重送信の防止）
+  at     TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',
+  data   TEXT NOT NULL                  -- 検証済み JSON
+);
+CREATE INDEX IF NOT EXISTS portal_survey_at ON portal_survey(at);

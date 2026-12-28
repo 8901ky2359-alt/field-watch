@@ -1,0 +1,56 @@
+// アンケートの受付と、連絡先が編集コードを持つ人にしか見えないことを確かめる。README.md「テスト」を参照。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const BASE = process.env.BASE_URL || 'http://localhost:8787';
+const edit = { 'x-edit-code': process.env.EDIT_CODE || 'local-test-code', 'x-editor': 'test' }, view = { 'x-view-code': process.env.VIEW_CODE || 'local-view-code' };
+const api = async (path, method = 'GET', body, headers = {}) => { const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.0.1.1', ...headers }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+const answer = (d = {}) => ({ id: crypto.randomUUID(), wood: 'rings', uses: ['yoga'], price: '10000', intent: 'yes', source: 'salon', notify: true, name: '試験 花子', contact: 'a@example.com', ...d });
+const all = async (h = edit) => (await api('/api/survey', 'GET', undefined, h)).body.answers;
+
+test('コードなしで答えられ、送り直しても1件', async () => {
+  const a = answer();
+  assert.equal((await api('/api/survey', 'POST', a)).status, 201);
+  assert.equal((await api('/api/survey', 'POST', a)).status, 201);
+  const got = (await all()).filter((x) => x.id === a.id);
+  assert.equal(got.length, 1);
+  assert.equal(got[0].contact, 'a@example.com'); assert.equal(got[0].source, 'salon');
+});
+
+test('コードなしでは見られず、閲覧コードでは連絡先が出ない', async () => {
+  assert.equal((await api('/api/survey')).status, 401);
+  const text = JSON.stringify(await all(view));
+  assert.ok(text.includes('"hasContact":true')); assert.ok(!text.includes('a@example.com') && !text.includes('花子'));
+  const history = await api('/api/history', 'GET', undefined, edit), state = await api('/api/state', 'GET', undefined, edit);
+  assert.ok(!JSON.stringify([history, state]).includes('a@example.com'));
+});
+
+test('案内を希望しない人の連絡先は残さない', async () => {
+  const a = answer({ notify: false, source: 'unknown' });
+  await api('/api/survey', 'POST', a);
+  const got = (await all()).find((x) => x.id === a.id);
+  assert.deepEqual([got.contact, got.name, got.hasContact, got.source], ['', '', false, '']);
+});
+
+test('不正な答えと自動投稿を残さない', async () => {
+  const before = (await all()).length;
+  for (const d of [{ wood: 'oak' }, { uses: [] }, { uses: ['x'] }, { price: 10000 }, { intent: '' }, { id: 'short' }, { contact: '' }, { contact: 'x'.repeat(101) }, { name: 5 }]) assert.equal((await api('/api/survey', 'POST', answer(d))).status, 422, JSON.stringify(d));
+  for (const b of [null, [], 'x']) assert.ok((await api('/api/survey', 'POST', b)).status >= 400);
+  assert.equal((await api('/api/survey', 'POST', answer({ name: 'x'.repeat(5000) }))).status, 413);
+  await api('/api/survey', 'POST', answer({ website: 'http://spam' }));
+  assert.equal((await all()).length, before);
+});
+
+test('消せるのは編集コードを持つ人だけで、連絡先ごと消える', async () => {
+  const a = answer(); await api('/api/survey', 'POST', a);
+  assert.equal((await api(`/api/survey/${a.id}`, 'DELETE', undefined, view)).status, 401);
+  assert.equal((await api(`/api/survey/${a.id}`, 'DELETE', undefined, edit)).status, 200);
+  assert.equal((await api(`/api/survey/${a.id}`, 'DELETE', undefined, edit)).status, 404);
+  assert.ok(!(await all()).some((x) => x.id === a.id));
+});
+
+test('同じ接続から続きすぎたら止める', async () => {
+  const codes = []; for (let i = 0; i < 25; i++) codes.push((await api('/api/survey', 'POST', answer(), { 'cf-connecting-ip': '10.0.1.2' })).status);
+  assert.ok(codes.includes(429)); assert.equal(codes.filter((c) => c === 201).length, 20);
+  assert.equal((await api('/api/state', 'GET', undefined, { ...view, 'cf-connecting-ip': '10.0.1.2' })).status, 200);
+});

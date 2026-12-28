@@ -1,6 +1,7 @@
-import { editConfigured, requireEditor, requireViewer } from './lib/auth.js';
+import { editConfigured, hasEditCode, requireEditor, requireViewer } from './lib/auth.js';
 import { HttpError, json, readJson } from './lib/http.js';
 import { checkoutResult, createCheckout, payMode } from './lib/pay.js';
+import { addAnswer, deleteAnswer, listAnswers } from './lib/survey.js';
 import { createItem, deleteItem, ensureSchema, importItems, listHistory, listItems, updateItem } from './lib/store.js';
 
 const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -36,10 +37,13 @@ async function api(request, env, url) {
   if (path === '/api/image' && method === 'GET') return getImage(url, env);
 
   await ensureSchema(env.DB);
+  // アンケートに答えるのは、コードを持たないお客さん
+  if (path === '/api/survey' && method === 'POST') return json(await addAnswer(env.DB, await readJson(request, 4_000), request.headers.get('cf-connecting-ip') || 'local'), 201);
   if (method === 'GET') {
     await requireViewer(request, env);
     if (path === '/api/state') return json({ items: await listItems(env.DB), editConfigured: editConfigured(env) });
     if (path === '/api/history') return json({ history: await listHistory(env.DB, url.searchParams.get('item'), Number(url.searchParams.get('before')) || 0) });
+    if (path === '/api/survey') return json({ answers: await listAnswers(env.DB, await hasEditCode(request, env)) });
     if (path === '/api/checkout') return json(url.searchParams.has('id') ? await checkoutResult(env, url.searchParams.get('id')) : { mode: payMode(env) });
     throw new HttpError(404, 'not_found', '見つかりません');
   }
@@ -67,6 +71,8 @@ async function api(request, env, url) {
     await deleteItem(env.DB, id, Number(url.searchParams.get('version') || NaN), by);
     return json({ ok: true });
   }
+  const answer = path.match(/^\/api\/survey\/([\w-]{16,64})$/)?.[1];
+  if (answer && method === 'DELETE') { await deleteAnswer(env.DB, answer); return json({ ok: true }); }
   throw new HttpError(404, 'not_found', '見つかりません');
 }
 

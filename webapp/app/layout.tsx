@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { StoreProvider } from '@/lib/store';
-import Shell from '@/components/Shell';
+import Frame from '@/components/Frame';
 
 export const metadata: Metadata = {
   title: 'BLOCKY 事業管理',
@@ -17,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ja">
       <body>
-        <StoreProvider><Shell>{children}</Shell></StoreProvider>
+        <Frame>{children}</Frame>
       </body>
     </html>
   );

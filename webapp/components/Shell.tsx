@@ -8,7 +8,7 @@ import { ErrorText, Modal } from './ui';
 
 const TABS = [['/', 'ロードマップ'], ['/tasks/', 'やること'], ['/money/', 'お金'], ['/shop/', 'お店'], ['/more/', 'その他']] as const;
 export const MORE = [
-  ['話し合う・伝える', [['/write/', '文章をつくる', 'letter'], ['/meeting/', '打ち合わせ', 'talk'], ['/decisions/', '決めること', 'contract'], ['/questions/', '質問', 'question'], ['/meetings/', '議事録・更新履歴', 'book']]],
+  ['話し合う・伝える', [['/write/', '文章をつくる', 'letter'], ['/meeting/', '打ち合わせ', 'talk'], ['/decisions/', '決めること', 'contract'], ['/questions/', '質問', 'question'], ['/voices/', 'アンケートの答え', 'chart'], ['/meetings/', '議事録・更新履歴', 'book']]],
   ['商品とお金', [['/products/', '商品', 'block'], ['/flow/', 'お金と販売の流れ', 'money'], ['/simulator/', 'くわしい試算', 'chart']]],
   ['事業のこと', [['/org/', 'チーム', 'people'], ['/plan/', 'くわしい事業計画', 'book']]],
 ] as const;

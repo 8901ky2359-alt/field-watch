@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { byOrder } from './format';
+import type { Answer } from './survey';
 import type { DataOf, Item, Kind } from './kinds';
 
 export class ApiError extends Error {
@@ -28,6 +29,8 @@ type Store = {
   uploadPhoto(blob: Blob): Promise<string>;
   payMode(): Promise<'off' | 'test' | 'live'>;
   checkout(order: { productId: string; quantity: number; price: number; attempt: string }): Promise<{ url: string }>;
+  listAnswers(): Promise<Answer[]>;
+  deleteAnswer(id: string): Promise<unknown>;
   checkoutResult(id: string): Promise<{ paid: boolean; amount: number }>;
   history(item?: string, before?: number): Promise<HistoryEntry[]>;
 };
@@ -102,10 +105,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // 支払いは編集ではないので、画面の更新に左右されないよう分けておく
+  // 支払いとアンケートは、共有データの編集ではないので、画面の更新に左右されないよう分けておく
   const pay = useMemo(() => ({
     async payMode() { return (await call('/api/checkout')).mode; },
     checkout: (order: unknown) => call('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(order) }),
+    listAnswers: async () => (await call('/api/survey')).answers as Answer[],
+    deleteAnswer: (id: string) => call(`/api/survey/${id}`, { method: 'DELETE' }),
     checkoutResult: (id: string) => call(`/api/checkout?id=${encodeURIComponent(id)}`),
   }), [call]);
 

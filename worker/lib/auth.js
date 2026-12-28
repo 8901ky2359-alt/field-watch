@@ -19,6 +19,9 @@ function header(request, name) {
 
 export const editConfigured = (env) => String(env.EDIT_CODE || '').length >= MIN_CODE_LENGTH;
 
+/** 閲覧の確認を通ったあとで、編集コードを持つ人かどうかを見分ける */
+export const hasEditCode = async (request, env) => editConfigured(env) && same(header(request, 'x-edit-code'), env.EDIT_CODE);
+
 /** codes のどれかに一致すれば通す。総当たり対策として失敗回数を接続元ごとに制限する。 */
 async function check(request, env, given, codes) {
   if (!given) throw new HttpError(401, 'code_required', 'コードを入力してください');
