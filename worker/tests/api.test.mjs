@@ -6,15 +6,23 @@ const BASE = process.env.BASE_URL || 'http://localhost:8787';
 const CODE = process.env.EDIT_CODE || 'local-test-code';
 const h = (code = CODE, name = 'テスト') => ({ 'content-type': 'application/json', 'x-edit-code': encodeURIComponent(code), 'x-editor': encodeURIComponent(name), 'cf-connecting-ip': '10.0.0.1' });
 const api = async (path, method = 'GET', body, headers = h()) => {
-  const res = await fetch(BASE + path, { method, headers: method === 'GET' ? {} : headers, body: body === undefined ? undefined : typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body) });
+  const res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body) });
   return { status: res.status, body: await res.json().catch(() => null) };
 };
+const VIEW = process.env.VIEW_CODE || 'local-view-code';
 const task = (d = {}) => ({ kind: 'task', data: { title: '確認', status: '未着手', priority: '高', due: '2027-01-10', ...d } });
 
 test('コードなしでは編集できない', async () => {
   assert.equal((await api('/api/items', 'POST', task(), {})).status, 401);
   assert.equal((await api('/api/auth', 'POST')).status, 200);
   assert.equal((await api('/api/auth', 'POST', undefined, h(CODE, ''))).body.error, 'name_required');
+});
+
+test('閲覧にもコードが必要', async () => {
+  for (const path of ['/api/state', '/api/history']) {
+    assert.equal((await api(path, 'GET', undefined, {})).status, 401);
+    assert.equal((await api(path, 'GET', undefined, { 'x-view-code': VIEW })).status, 200);
+  }
 });
 
 test('追加・更新・競合・履歴・削除', async () => {
@@ -70,6 +78,8 @@ test('読み込みは何度実行しても重複しない', async () => {
 
 test('コードの間違いが続くと一時的に止める', async () => {
   const codes = [];
-  for (let i = 0; i < 11; i++) codes.push((await api('/api/auth', 'POST', undefined, h('wrong'))).status);
+  // 閲覧コードでは編集できない（1回目の間違いとして数える）
+  codes.push((await api('/api/items', 'POST', task(), h(VIEW))).status);
+  for (let i = 0; i < 10; i++) codes.push((await api('/api/auth', 'POST', undefined, h('wrong'))).status);
   assert.deepEqual(codes, [...Array(10).fill(401), 429]);
 });

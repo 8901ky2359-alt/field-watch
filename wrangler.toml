@@ -12,10 +12,10 @@ type = "Text"
 globs = ["**/*.sql"]
 fallthrough = true
 
-# 既存の D1 / R2 をそのまま利用。テーブルは blocky_、写真は blocky/ で分離している。
+# 既存の D1 / R2 をそのまま利用。テーブルは portal_、写真は blocky/ で分離している。
 # 秘密の値はここに書かず、Cloudflare の「変数とシークレット」に登録する:
 #   EDIT_CODE (必須・8文字以上) … 編集用のチームコード
-#   VIEW_CODE (任意)            … 設定すると閲覧にもコードが必要になる
+#   VIEW_CODE (必須・8文字以上) … 閲覧用のコード。未設定の間は何も表示しない
 [[d1_databases]]
 binding = "DB"
 database_name = "fieldwatch-db"

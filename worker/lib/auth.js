@@ -24,12 +24,12 @@ async function check(request, env, given, codes) {
   if (!given) throw new HttpError(401, 'code_required', 'コードを入力してください');
   const ip = [...await sha(`${request.headers.get('cf-connecting-ip') || 'local'}|blocky`)].map((b) => b.toString(16).padStart(2, '0')).join('');
   const now = Date.now();
-  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM blocky_auth_failures WHERE ip_hash = ? AND at > ?').bind(ip, now - WINDOW_MS).first();
+  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM portal_auth_failures WHERE ip_hash = ? AND at > ?').bind(ip, now - WINDOW_MS).first();
   if (row.n >= MAX_FAILURES) throw new HttpError(429, 'locked', '間違いが続いたため、10分ほど待ってから試してください');
   for (const code of codes) if (code && await same(given, code)) return;
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM blocky_auth_failures WHERE at < ?').bind(now - WINDOW_MS),
-    env.DB.prepare('INSERT INTO blocky_auth_failures (ip_hash, at) VALUES (?, ?)').bind(ip, now),
+    env.DB.prepare('DELETE FROM portal_auth_failures WHERE at < ?').bind(now - WINDOW_MS),
+    env.DB.prepare('INSERT INTO portal_auth_failures (ip_hash, at) VALUES (?, ?)').bind(ip, now),
   ]);
   throw new HttpError(401, 'bad_code', 'コードが違います');
 }
@@ -42,9 +42,9 @@ export async function requireEditor(request, env) {
   return name;
 }
 
-/** VIEW_CODE を設定したときだけ、閲覧にもコードを求める。 */
+/** 閲覧にもコードを求める。設定漏れの環境（プレビュー等）で中身が見えないよう、未設定なら閉じる。 */
 export async function requireViewer(request, env) {
-  if (!env.VIEW_CODE) return;
+  if (String(env.VIEW_CODE || '').length < MIN_CODE_LENGTH) throw new HttpError(503, 'view_not_configured', `閲覧コード（VIEW_CODE、${MIN_CODE_LENGTH}文字以上）がサーバーに設定されていないため、表示できません`);
   const edit = header(request, 'x-edit-code');
   await check(request, env, edit || header(request, 'x-view-code'), [env.VIEW_CODE, editConfigured(env) ? env.EDIT_CODE : '']);
 }

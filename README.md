@@ -18,7 +18,7 @@
 ## 公開の手順
 
 1. Cloudflare の Worker 設定「変数とシークレット」に、シークレットとして `EDIT_CODE`（推測されにくい8文字以上）を登録する。
-2. 閲覧も制限する場合は `VIEW_CODE` も登録する。登録しなければ、URLを知っている人は全員閲覧できる。
+2. 同じ場所に `VIEW_CODE`（8文字以上、`EDIT_CODE` とは別の値）も登録する。登録するまで、サイトには何も表示されない。「ビルド」の中の変数欄ではなく「ランタイム変数とシークレット」に入れる。
 3. 本番用のブランチに反映してデプロイする。
 4. サイトを開き、「編集コードを入力する」→ 初期データのファイルを選ぶ。
 
@@ -39,7 +39,7 @@ npm run build            # webapp/out を更新。変更と一緒にコミット
 APIのテストは、空のローカルデータベースで起動したサーバーに対して実行します。本番には実行しないでください。
 
 ```sh
-npx wrangler@4 dev --var EDIT_CODE:local-test-code
+npx wrangler@4 dev --var EDIT_CODE:local-test-code --var VIEW_CODE:local-view-code
 node --test worker/tests/api.test.mjs   # 別のターミナルで
 ```
 
