@@ -3,8 +3,8 @@ import './globals.css';
 import Frame from '@/components/Frame';
 
 export const metadata: Metadata = {
-  title: 'BLOCKY 事業管理',
-  description: 'BLOCKY プロジェクトメンバー用ポータル',
+  title: 'BLOCKY',
+  description: '木のヨガブロック',
   manifest: '/manifest.json',
   icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: 'BLOCKY', statusBarStyle: 'default' },

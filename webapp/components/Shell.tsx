@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
+import { Photo } from './Photo';
 import { ErrorText, Modal } from './ui';
 
 const TABS = [['/', 'ロードマップ'], ['/tasks/', 'やること'], ['/money/', 'お金'], ['/shop/', 'お店'], ['/more/', 'その他']] as const;
@@ -24,18 +25,20 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const page = path.replace(/\/?$/, '/');
   const here = ['/buy/', '/thanks/', '/legal/'].includes(page) ? '/shop/' : page; // 購入の流れは「お店」の中として扱う
   const isTab = TABS.some(([h]) => h === here);
+  // コードを確かめるまでは、お客さんが開いている場合もあるので、メニューの名前も出さない
+  const member = s.status === 'ready';
   const side = (href: string, label: string) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined} className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] ${here === href ? 'bg-forest font-semibold text-white' : 'hover:bg-[#efeae3]'}`}>{ICON[href] && <Icon d={ICON[href]} />}{label}</Link>;
 
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className={member ? 'lg:grid lg:min-h-screen lg:grid-cols-[240px_minmax(0,1fr)]' : ''}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-3">本文へ移動</a>
-      <aside className="hidden border-r border-line lg:block">
+      {member && <aside className="hidden border-r border-line lg:block">
         <nav aria-label="メイン" className="sticky top-0 h-screen overflow-y-auto px-3 py-7">
           <p className="mb-5 px-3 text-xl font-bold tracking-[.16em] text-forest">BLOCKY</p>
           {TABS.slice(0, 4).map(([h, l]) => side(h, l))}
           {MORE.map(([title, links]) => <div key={title} className="mt-5"><p className="mb-1 px-3 text-xs text-ink-soft">{title}</p>{links.map(([h, l]) => side(h, l))}</div>)}
         </nav>
-      </aside>
+      </aside>}
       <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-44 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-8 lg:py-10">
         {!isTab && s.status === 'ready' && <Link href="/more/" className="mb-1 inline-flex min-h-[44px] items-center gap-1 pr-4 text-[17px] text-forest-mid lg:hidden"><Icon d="M15 5l-7 7 7 7" />その他</Link>}
         {s.stale && <p role="status" className="mb-5 rounded bg-wood-pale px-4 py-3 text-sm text-wood-dark">最新の情報を取得できていません。電波を確認してください。</p>}
@@ -44,12 +47,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             : s.status === 'locked' ? <Unlock />
               : s.items.length === 0 ? <Setup /> : children}
       </main>
-      <nav aria-label="メニュー" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      {member && <nav aria-label="メニュー" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         {TABS.map(([href, label]) => {
           const on = href === here || (href === '/more/' && !isTab);
           return <Link key={href} href={href} aria-current={href === here ? 'page' : undefined} className={`flex h-16 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[11px] ${on ? 'font-semibold text-forest' : 'text-[#6e6a66]'}`}><Icon d={ICON[href]} bold={on} />{label}</Link>;
         })}
-      </nav>
+      </nav>}
       {s.loginOpen && <Login />}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-40 z-50 lg:bottom-6 flex justify-center">
         {s.toast && <p className="rounded bg-forest-dark px-5 py-3 text-sm text-white shadow-lg">{s.toast}</p>}
@@ -89,12 +92,18 @@ function Unlock() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   return (
-    <form className="panel mx-auto max-w-sm space-y-4" onSubmit={async (e) => { e.preventDefault(); setError(''); try { await s.unlock(code.trim()); } catch (err) { setError((err as Error).message); } }}>
-      <h1 className="text-lg font-bold">閲覧コードを入力</h1>
-      <input className="field" type="password" aria-label="閲覧コード" required value={code} onChange={(e) => setCode(e.target.value)} />
-      <ErrorText>{error}</ErrorText>
-      <button className="btn-main w-full">開く</button>
-    </form>
+    <div className="mx-auto max-w-sm text-center">
+      <p className="text-xl font-bold tracking-[.22em] text-wood">BLOCKY</p>
+      <Photo name="hero" eager className="mt-2 aspect-[16/9] w-full" />
+      <h1 className="mt-2 text-[28px] font-bold leading-tight">木のヨガブロック</h1>
+      <p className="mt-3 text-[17px] text-ink-soft">ただいま準備中です。<br />1分のアンケートにご協力ください。</p>
+      <Link href="/survey/" className="btn-main mt-6 flex min-h-[56px] w-full items-center justify-center text-[18px]">アンケートはこちら</Link>
+      <form className="mt-14 border-t border-line pt-6 text-left" onSubmit={async (e) => { e.preventDefault(); setError(''); try { await s.unlock(code.trim()); } catch (err) { setError((err as Error).message); } }}>
+        <label className="text-sm text-ink-soft" htmlFor="view-code">メンバーの方はこちら（閲覧コード）</label>
+        <div className="mt-2 flex gap-2"><input id="view-code" className="field min-w-0 grow" type="password" required value={code} onChange={(e) => setCode(e.target.value)} /><button className="btn-text shrink-0 !px-3 font-bold">開く</button></div>
+        <ErrorText>{error}</ErrorText>
+      </form>
+    </div>
   );
 }
 
