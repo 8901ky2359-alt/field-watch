@@ -18,11 +18,22 @@ export type Wood = keyof typeof WOODS;
 type Mode = 'stand' | 'lying' | 'story';
 type View = { word: (w: string) => void; look: (yaw: number, size: boolean) => void; wood: (w: Wood) => Promise<void>; dispose: () => void };
 
-const load = async (wood: Wood) => { const i = new Image(); i.src = `/img/${wood}.webp`; await i.decode(); return i; };
+/** 焼いたような文字を、いまの座標の中心に書く。単位は、長さ2048 */
+export function carve(x: CanvasRenderingContext2D, text: string) {
+  if (!text.trim()) return;
+  x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `700 360px ${FONT}`; x.font = `700 ${Math.min(360, (360 * 1640) / x.measureText(text).width)}px ${FONT}`;
+  x.fillStyle = 'rgba(255,226,190,.55)'; x.fillText(text, 4, 5);
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = '#5b3015'; x.fillText(text, 0, 0); x.fillText(text, 0, 0);
+  x.restore();
+}
+
+export const load = async (wood: Wood) => { const i = new Image(); i.src = `/img/${wood}.webp`; await i.decode(); return i; };
 
 async function mount(box: HTMLElement, mode: Mode, first: Wood, onReady: () => void): Promise<View> {
   const T = await import('three'), lying = mode === 'lying', story = mode === 'story';
-  let img = await load(first), current = first, text = '';
+  let img = await load(first), current = first, chosen = first, shown = first, text = '';
+  const images: Partial<Record<Wood, HTMLImageElement>> = { [first]: img };
   const r = new T.WebGLRenderer({ antialias: true, alpha: true });
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 0.1, 60);
@@ -140,7 +151,7 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
     const seenSize = sized * Math.max(0, 1 - a * 5); ruler.visible = seenSize > 0.01; ink.opacity = seenSize; tags.forEach((m) => { m.opacity = seenSize; });
     // 近づいた木に重ならないよう、回し方の案内は先に消す
     parts[1].style.opacity = String(Math.max(0, 1 - a * 5)); parts[1].style.visibility = a > 0.2 ? 'hidden' : '';
-    if (cut !== p > 1.35) { cut = !cut; engrave(); }
+    if (cut !== p > 1.35) { cut = !cut; paint(); }
   }
   // 文章と重ならないよう、空いている高さに合わせてブロックの大きさと位置を決める
   const parts = story ? [...box.parentElement!.querySelectorAll<HTMLElement>('[data-part]')] : [];
@@ -176,13 +187,18 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
   function engrave() {
     const x = face.getContext('2d')!;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(img, 0, 0);
-    if (text.trim() && (!story || cut)) {
-      x.translate(512, 1024); x.rotate(Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = `700 360px ${FONT}`; x.font = `700 ${Math.min(360, (360 * 1640) / x.measureText(text).width)}px ${FONT}`;
-      x.fillStyle = 'rgba(255,226,190,.55)'; x.fillText(text, 4, 5);
-      x.globalCompositeOperation = 'multiply'; x.fillStyle = '#5b3015'; x.fillText(text, 0, 0); x.fillText(text, 0, 0);
-    }
+    if (!story || cut) { x.translate(512, 1024); x.rotate(Math.PI / 2); carve(x, text); }
     front.needsUpdate = true;
+  }
+  /** 木を貼り替える。story の前半は年輪の話なので、選んだ木に変わるのは文字を刻む場面だけ */
+  function paint() {
+    const w = story && !cut ? first : chosen;
+    if (w !== shown) {
+      shown = w; img = images[w]!;
+      back.getContext('2d')!.drawImage(img, 0, 0); plain.needsUpdate = true;
+      layUv(WOODS[w].through); grain.value = WOODS[w].through ? 1 : 0;
+    }
+    engrave();
   }
   // 裏や横を向いていたら、正面を見せる
   const showFace = (at: number) => { goal = at + Math.round((goal - at) / TURN) * TURN; wake(); };
@@ -192,12 +208,10 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
     look(at, size) { idle = false; sizeOn = size; showFace(at); },
     async wood(w) {
       current = w;
-      const next = await load(w);
+      images[w] ??= await load(w);
       if (current !== w) return; // 読み込み中に、別の種類が選ばれた
-      img = next;
-      back.getContext('2d')!.drawImage(img, 0, 0); plain.needsUpdate = true;
-      layUv(WOODS[w].through); grain.value = WOODS[w].through ? 1 : 0;
-      engrave(); if (story) wake(); else showFace(lying ? -0.25 : -0.62);
+      chosen = w;
+      paint(); if (story) wake(); else showFace(lying ? -0.25 : -0.62);
     },
     dispose() {
       cancelAnimationFrame(raf); seen = false; ro.disconnect(); io.disconnect();
@@ -222,7 +236,7 @@ export default function Block3D({ wood, word, story, look, className = '' }: { w
     const near = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       near.disconnect();
-      const first = latest.current.wood;
+      const first = mode === 'story' ? 'rings' : latest.current.wood;
       mount(box, mode, first, () => !gone && setReady(true)).then((v) => {
         if (gone) return v.dispose();
         view.current = v;

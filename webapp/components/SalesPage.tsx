@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { PICKED } from '@/lib/survey';
-import Block3D, { type Wood } from './Block3D';
+import { type Wood } from './Block3D';
 import { Pic, Big, CTA, Scenes, Story } from './Story';
-import WoodPick from './WoodPick';
+import Engraver from './Engraver';
 
 // 誰でも見られる販売ページ。だれの名前で売るか・値段・安全の確認が終わるまでは、注文を受けず、案内の希望だけを受ける。
 // ここに書いた内容は公開される。原価や社内のメモは書かない。
@@ -31,7 +31,9 @@ const FAQ = [
 export default function SalesPage() {
   const [word, setWord] = useState('ありがとう');
   const [tried, setTried] = useState(false);
-  const [wood, setWood] = useState<Wood>('rings');
+  const [wood, show] = useState<Wood>('rings');
+  const [chose, setChose] = useState(false); // 最初に出ている木のままなら、「好きな木」として引き継がない
+  const setWood = (w: Wood) => { show(w); setChose(true); };
   const [from, setFrom] = useState('site');
   const [bar, setBar] = useState(false);
   const product = useRef<HTMLElement>(null), last = useRef<HTMLElement>(null);
@@ -47,16 +49,17 @@ export default function SalesPage() {
   const ask = `/survey/?from=${encodeURIComponent(from)}#ask`;
   const keep = (picked: { wood?: Wood; word?: string }) => { try { sessionStorage.setItem(PICKED, JSON.stringify(picked)); } catch { /* 保存できない端末 */ } };
   const typed = tried ? word.trim() : '';
+  const liked = chose ? wood : undefined;
   const b = BLOCK[wood];
 
   return (
     <main className="overflow-x-clip">
-      <Story word={word} onWord={(w) => { setWord(w); setTried(true); }} action={<a href={ask} onClick={() => keep({ word: word.trim() })} className={`${CTA} !mt-4 whitespace-nowrap !px-7`}>この文字で、欲しい</a>} />
+      <Story wood={wood} onWood={setWood} word={word} onWord={(w) => { setWord(w); setTried(true); }} action={<a href={ask} onClick={() => keep({ wood: liked, word: word.trim() })} className={`${CTA} !mt-4 whitespace-nowrap !px-7`}>この文字で、欲しい</a>} />
 
       <section ref={product} id="item" className="px-5 pb-20 pt-16 text-center lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-center lg:gap-12 lg:text-left">
         <div>
-          <Block3D wood={wood} className="-mx-5 h-[40vh] min-h-[290px] max-h-[560px] lg:mx-0 lg:h-[60vh]" />
-          <WoodPick label="木の種類" value={wood} onChange={setWood} />
+          <Big small>木と言葉を、<br />組み合わせる。</Big>
+          <div className="mt-4"><Engraver wood={wood} onWood={setWood} word={word} onWord={(w) => { setWord(w); setTried(true); }} /></div>
         </div>
         <div className="mt-8">
           <p className="text-[15px] font-bold text-wood">第1弾</p>
@@ -65,7 +68,7 @@ export default function SalesPage() {
           <dl className="mt-6 divide-y divide-line border-y border-line text-left text-[16px]">
             {[['大きさ', '長さ24 × 幅12 × 厚さ7cm（予定）'], ['木', b.wood], ['刻印', '12文字まで（準備中）'], ['価格', PRICE ? `${PRICE.toLocaleString()}円（税込）` : '発売のときに、お知らせします']].map(([k, v]) => <div key={k} className="flex gap-4 py-3.5"><dt className="w-16 shrink-0 text-ink-soft">{k}</dt><dd className="font-medium">{v}</dd></div>)}
           </dl>
-          <a href={ask} onClick={() => keep({ wood, word: typed })} className={`${CTA} w-full lg:w-auto`}>{MORE_INFO}</a>
+          <a href={ask} onClick={() => keep({ wood: liked, word: typed })} className={`${CTA} w-full lg:w-auto`}>{MORE_INFO}</a>
           <p className="mt-3 text-[14px] text-ink-soft">1分のアンケートに答えたあと、受け取り方を選べます。<br />注文ではありません。</p>
         </div>
       </section>
@@ -94,10 +97,10 @@ export default function SalesPage() {
 
       <section ref={last} className="bg-forest-dark px-6 py-20 text-center text-white">
         <Big>続きは、<br />あなたが刻む。</Big>
-        <a href={ask} onClick={() => keep({ word: typed })} className="mt-8 inline-flex min-h-[56px] items-center justify-center rounded-full bg-white px-9 text-[18px] font-semibold text-forest-dark hover:bg-[#f3ece3]">{MORE_INFO}</a>
+        <a href={ask} onClick={() => keep({ wood: liked, word: typed })} className="mt-8 inline-flex min-h-[56px] items-center justify-center rounded-full bg-white px-9 text-[18px] font-semibold text-forest-dark hover:bg-[#f3ece3]">{MORE_INFO}</a>
       </section>
       <footer className="px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 text-center text-[13px] text-ink-soft"><p className="text-[16px] font-bold tracking-[.18em] text-ink">BLOCKY</p><p className="mt-2">画像は完成イメージです。まだ販売はしていません。</p></footer>
-      <a href={ask} onClick={() => keep({ word: typed })} aria-hidden={!bar} tabIndex={bar ? undefined : -1} className={`fixed inset-x-5 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-[56px] max-w-sm items-center justify-center rounded-full bg-forest text-[18px] font-semibold text-white shadow-[0_6px_24px_rgb(60_36_19/.35)] transition ${bar ? '' : 'pointer-events-none translate-y-24 opacity-0'}`}>{MORE_INFO}</a>
+      <a href={ask} onClick={() => keep({ wood: liked, word: typed })} aria-hidden={!bar} tabIndex={bar ? undefined : -1} className={`fixed inset-x-5 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-[56px] max-w-sm items-center justify-center rounded-full bg-forest text-[18px] font-semibold text-white shadow-[0_6px_24px_rgb(60_36_19/.35)] transition ${bar ? '' : 'pointer-events-none translate-y-24 opacity-0'}`}>{MORE_INFO}</a>
     </main>
   );
 }

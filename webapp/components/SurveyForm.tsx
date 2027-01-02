@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { APPEAL, NEWS, PICKED, RIVAL, USE, WANT, WOOD } from '@/lib/survey';
-import Block3D, { type Wood } from './Block3D';
+import { type Wood } from './Block3D';
 import { Big, CTA, Scenes, Story } from './Story';
-import WoodPick from './WoodPick';
+import Engraver from './Engraver';
 
 const DONE = 'blocky-survey-done';
 const newId = () => crypto.randomUUID();
@@ -16,7 +16,9 @@ const empty = { wood: '', appeals: [] as string[], uses: [] as string[], rival: 
 const flip = (list: string[], k: string) => (list.includes(k) ? list.filter((x) => x !== k) : k === 'none' ? ['none'] : [...list.filter((x) => x !== 'none'), k]);
 
 export default function SurveyForm() {
-  const [show, setShow] = useState<Wood>('rings');
+  const [show, setView] = useState<Wood>('rings');
+  const [chose, setChose] = useState(false); // 最初に出ている木のままなら、答えに入れない
+  const setShow = (w: Wood) => { setView(w); setChose(true); };
   const [word, setWord] = useState('ありがとう');
   const [a, setA] = useState(empty);
   const [tried, setTried] = useState(false); // 見本の文字のままなら、答えに含めない
@@ -33,6 +35,7 @@ export default function SurveyForm() {
     try {
       const got = JSON.parse(sessionStorage.getItem(PICKED) || 'null'); sessionStorage.removeItem(PICKED);
       if (!got) return;
+      if (got.wood) setView(got.wood);
       if (got.word) { setWord(got.word); setTried(true); }
       setA((x) => ({ ...x, wood: got.wood || x.wood, appeals: got.word ? ['engrave'] : x.appeals }));
     } catch { /* 保存できない端末 */ }
@@ -91,16 +94,14 @@ export default function SurveyForm() {
 
   return (
     <main className="overflow-x-clip pb-16">
-      <Story word={word} onWord={(w) => { setWord(w); setTried(true); }} action={<a href="#ask" className={`${CTA} !mt-4 whitespace-nowrap !px-7`} onClick={() => { setTried(true); set({ appeals: a.appeals.includes('engrave') ? a.appeals : flip(a.appeals, 'engrave') }); }}>この文字で、欲しい</a>} />
+      <Story wood={show} onWood={setShow} word={word} onWord={(w) => { setWord(w); setTried(true); }} action={<a href="#ask" className={`${CTA} !mt-4 whitespace-nowrap !px-7`} onClick={() => { setTried(true); set({ ...(chose && { wood: show }), appeals: a.appeals.includes('engrave') ? a.appeals : flip(a.appeals, 'engrave') }); }}>この文字で、欲しい</a>} />
 
       <Scenes />
 
       <section className="px-5 py-16 text-center">
-        <Big>3つの表情から、<br />選ぶ。</Big>
-        <Block3D wood={show} className="-mx-5 mt-2 h-[38vh] min-h-[280px] max-h-[520px]" />
-        <WoodPick label="見る木の種類" value={show} onChange={setShow} />
+        <Big>木と言葉を、<br />組み合わせる。</Big>
+        <div className="mx-auto mt-4 max-w-xl"><Engraver wood={show} onWood={setShow} word={word} onWord={(w) => { setWord(w); setTried(true); }} /></div>
         <p aria-live="polite" className="mt-4 text-[17px] font-medium">{LOOK[show]}</p>
-        <p className="mt-1 text-[15px] text-ink-soft">横になぞると、回ります。</p>
         <a href="#ask" className={CTA} onClick={() => set({ wood: show })}>これが好き</a>
       </section>
 
