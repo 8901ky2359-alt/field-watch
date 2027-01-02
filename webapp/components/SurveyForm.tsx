@@ -161,7 +161,7 @@ function Blank() {
     const t = setTimeout(() => setN(n + 1), n ? 1900 : 1200);
     return () => clearTimeout(t);
   }, [n]);
-  return <span className="flex items-baseline justify-center"><span key={n} className="inline-block min-h-[1.3em] min-w-[5.2em] animate-[fill_.6s_ease-out] border-b-[3px] border-wood text-wood">{FILL[n]}</span>。</span>;
+  return <span className="flex items-baseline justify-center"><span key={n} className="inline-block min-h-[1.3em] min-w-[5.2em] animate-[fill_.6s_ease-out] border-b-[3px] border-wood text-wood">{FILL[n] || '\u00a0'}</span>。</span>;
 }
 
 const CTA = 'mt-7 inline-flex min-h-[54px] items-center justify-center rounded-full bg-forest px-9 text-[18px] font-semibold text-white hover:bg-forest-mid';
