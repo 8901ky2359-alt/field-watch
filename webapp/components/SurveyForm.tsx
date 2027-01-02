@@ -9,7 +9,7 @@ const DONE = 'blocky-survey-done';
 const newId = () => crypto.randomUUID();
 const TELL = '世界に、ひとつの＿＿＿。好きな言葉を刻める、木のヨガブロックです。';
 const shareUrl = () => `${location.origin}/survey/?from=sns`;
-const WORDS = ['ありがとう', 'おかえり', 'WELCOME'];
+const WORDS = ['ありがとう', 'おかえり', 'WELCOME', 'Salon Hana'];
 const LOOK: Record<Wood, string> = { rings: '秋田杉の年輪を、そのままに。', hinoki: '木目もやわらかな、檜の一本。', clt: '板を縦横に重ねた、パズルのような模様。' };
 const empty = { wood: '', appeals: [] as string[], uses: [] as string[], rival: '', want: '', reason: '', via: '' as '' | 'line' | 'mail', name: '', contact: '', website: '' };
 /** 複数選べる質問。「特にない」「思いつかない」は、ほかの答えと一緒には選べない */
