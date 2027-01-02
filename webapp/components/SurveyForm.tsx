@@ -18,6 +18,7 @@ const flip = (list: string[], k: string) => (list.includes(k) ? list.filter((x) 
 export default function SurveyForm() {
   const [show, setShow] = useState<Wood>('rings');
   const [word, setWord] = useState('ありがとう');
+  const [look, setLook] = useState<{ yaw: number }>();
   const [a, setA] = useState(empty);
   const [tried, setTried] = useState(false); // 見本の文字のままなら、答えに含めない
   const typed = tried ? word.trim() : '';
@@ -74,32 +75,37 @@ export default function SurveyForm() {
 
   return (
     <main className="overflow-x-clip pb-16">
-      <section id="top" className="relative lg:grid lg:min-h-[100svh] lg:grid-cols-2 lg:bg-[#e3e3df]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/lp-hero.webp" alt="朝の光が入る部屋で、ヨガマットに置かれた年輪のブロック" fetchPriority="high" className="h-[100svh] max-h-[900px] min-h-[600px] w-full object-cover object-[35%_100%] lg:order-2 lg:max-h-none" />
-        <div className="absolute inset-x-0 top-0 px-6 pt-9 text-center lg:static lg:flex lg:flex-col lg:items-center lg:justify-center lg:pt-0">
-          <p className="font-bold tracking-[.2em] text-forest">BLOCKY</p>
-          <h1 aria-label="世界に、ひとつの、あなたの言葉。" className="mt-5 text-[clamp(32px,10.4vw,46px)] font-bold leading-[1.3] tracking-tight lg:text-[clamp(40px,4.6vw,68px)]">世界に、ひとつの<Blank /></h1>
-          <p className="mt-3 text-[20px] font-bold text-forest sm:text-2xl">続きは、あなたが刻む。</p>
-          <p className="mt-2 text-[15px] font-medium text-[#4a4743] sm:text-lg">秋田杉の年輪のヨガブロック。</p>
-          <a href="#word" className={CTA}>言葉を入れてみる</a>
+      {/* 画面に留まるブロックの上を、3つの文章が流れる。data-part は、ブロックが文章をよけるための目印 */}
+      <div id="top" className="relative">
+        <Block3D story wood="rings" word={word} look={look} />
+        <div className="pointer-events-none relative -mt-[100svh]">
+          <section className={`${STEP} h-[100svh]`}>
+            <div data-part>
+              <p className="text-[18px] font-bold tracking-[.18em]">BLOCKY</p>
+              <h1 aria-label="世界に、ひとつの、あなたの言葉。" className="mt-[3svh] text-[clamp(32px,10.4vw,46px)] font-bold leading-[1.25] tracking-tight min-[820px]:mt-[18svh] min-[820px]:text-[clamp(44px,5.2vw,76px)]">世界に、ひとつの<Blank /></h1>
+              <p className="mt-3 text-[20px] font-bold text-forest sm:text-2xl">続きは、あなたが刻む。</p>
+              <p className="mt-1 text-[16px] text-ink-soft sm:text-lg">秋田杉の年輪のヨガブロック。</p>
+            </div>
+            <div data-part className="mt-auto self-center text-center min-[820px]:self-start min-[820px]:text-left">
+              <p className="text-[15px] text-ink-soft">横になぞると、回ります。</p>
+              <div className="mt-2 flex gap-2" role="group" aria-label="見る向き">{([['正面', 0], ['横', Math.PI / 2], ['うしろ', Math.PI]] as const).map(([l, yaw]) => <button key={l} type="button" onClick={() => setLook({ yaw })} className={CHIP}>{l}</button>)}</div>
+            </div>
+          </section>
+          <section className={`${STEP} h-[150svh] justify-end min-[820px]:pb-[12svh]`}>
+            <div className={CARD}><Big small>同じ年輪は、<br />ふたつとない。</Big><p className="mt-4 text-[17px] leading-relaxed text-ink-soft">一年に、ひとすじずつ。木が長い時間をかけて描いた模様です。あなたに届くのは、世界にひとつです。</p></div>
+          </section>
+          <section className={`${STEP} h-[150svh] justify-end min-[820px]:pb-[12svh]`}>
+            <span id="word" className="absolute top-[50svh]" />
+            <div data-part className={`${CARD} pointer-events-auto text-center min-[820px]:text-left`}>
+              <h2 className="text-[clamp(24px,7.6vw,30px)] font-bold leading-[1.25] tracking-tight sm:text-[44px]">世界に、ひとつの<span className={`block break-all text-wood ${[...word].length > 8 ? 'text-[24px] leading-[1.56] sm:text-[36px] sm:leading-[1.53]' : ''}`}>{word.trim() ? `${word.trim()}。` : '＿＿＿。'}</span></h2>
+              <label className="mt-2 block text-[15px] text-ink-soft">刻む文字（12文字まで）<input className="field mt-1 min-h-[52px] text-center text-[20px] font-medium" maxLength={12} enterKeyHint="done" value={word} onChange={(e) => { setWord(e.target.value); setTried(true); }} /></label>
+              <div className="-mx-6 mt-3 flex gap-2 overflow-x-auto px-6 [scrollbar-width:none] min-[820px]:mx-0 min-[820px]:flex-wrap min-[820px]:px-0" role="group" aria-label="文字の例">{WORDS.map((w) => <button key={w} type="button" aria-pressed={word === w} onClick={() => { setWord(w); setTried(true); }} className={`${CHIP} ${word === w ? 'font-semibold ring-2 ring-inset ring-wood' : ''}`}>{w}</button>)}</div>
+              <a href="#ask" className={`${CTA} !mt-4 whitespace-nowrap !px-7`} onClick={() => { setTried(true); set({ appeals: a.appeals.includes('engrave') ? a.appeals : flip(a.appeals, 'engrave') }); }}>この文字で、欲しい</a>
+              <p className="mt-2 text-[13px] text-ink-soft">仕上がりのイメージです。刻印は準備中です。</p>
+            </div>
+          </section>
         </div>
-      </section>
-
-      <section id="word" className="scroll-mt-0 bg-card px-5 py-16 text-center">
-        <Big>世界に、ひとつの<span className={`block break-all text-wood ${[...word].length > 8 ? 'text-[26px] leading-[1.6] sm:text-[40px]' : ''}`}>{word.trim() ? `${word.trim()}。` : '＿＿＿。'}</span></Big>
-        <p className="mt-4 text-[17px] text-ink-soft">名前でも、大切な言葉でも。<br />入れてみてください。</p>
-        <Block3D wood={show} word={word} className="-mx-5 mt-2 h-[290px] sm:mx-auto sm:h-[420px] sm:max-w-3xl" />
-        <label className="mx-auto mt-2 block max-w-sm text-[15px] text-ink-soft">刻む文字（12文字まで）<input className="field mt-2 min-h-[56px] text-center text-[20px] font-medium" maxLength={12} value={word} onChange={(e) => { setWord(e.target.value); setTried(true); }} /></label>
-        <div className="mt-3 flex flex-wrap justify-center gap-2" role="group" aria-label="文字の例">{WORDS.map((w) => <button key={w} type="button" aria-pressed={word === w} onClick={() => { setWord(w); setTried(true); }} className={`min-h-[44px] rounded-full px-4 text-[15px] ${word === w ? 'bg-forest-pale font-semibold text-forest' : 'bg-white'}`}>{w}</button>)}</div>
-        <a href="#ask" className={CTA} onClick={() => { setTried(true); set({ appeals: a.appeals.includes('engrave') ? a.appeals : flip(a.appeals, 'engrave') }); }}>この文字で、欲しい</a>
-        <p className="mt-4 text-[13px] text-ink-soft">仕上がりのイメージです。刻印は準備中です。</p>
-      </section>
-
-      <section className="grid lg:grid-cols-2">
-        <div className="h-[62vw] max-h-[520px] bg-cover bg-center lg:h-auto lg:max-h-none" role="img" aria-label="試作品の年輪" style={{ backgroundImage: 'url(/img/lp-grain.webp)' }} />
-        <div className="px-6 py-16 text-center lg:py-40"><Big>同じ年輪は、<br />ふたつとない。</Big><p className="mx-auto mt-5 max-w-md text-[17px] leading-relaxed text-ink-soft">一年に、ひとすじずつ。<br />木が長い時間をかけて描いた模様です。<br />あなたに届くのは、世界にひとつです。</p></div>
-      </section>
+      </div>
 
       <Scene img="lp-gift" alt="「ありがとう」と刻まれたブロックと、贈り物の箱" title={<>「ありがとう」を、<br />ずっと残る形で。</>}>誕生日に。開店のお祝いに。<br />言葉ごと贈れる、木の贈り物。</Scene>
       <Scene img="lp-home" alt="「おかえり」と刻まれたブロックが、棚に飾られている" title={<>ヨガをしない日も、<br />絵になる。</>} flip>玄関に。棚の上に。サロンの受付に。<br />置くだけで、木のある景色に。</Scene>
@@ -175,11 +181,14 @@ function Blank() {
     const t = setTimeout(() => setN(n + 1), n ? 1900 : 1200);
     return () => clearTimeout(t);
   }, [n]);
-  return <span className="flex items-baseline justify-center"><span key={n} className="inline-block min-h-[1.3em] min-w-[5.2em] animate-[fill_.6s_ease-out] border-b-[3px] border-wood text-wood">{FILL[n] || '\u00a0'}</span>。</span>;
+  return <span className="flex items-baseline"><span key={n} className="inline-block min-h-[1.3em] min-w-[5.2em] animate-[fill_.6s_ease-out] border-b-[3px] border-wood text-wood">{FILL[n] || '\u00a0'}</span>。</span>;
 }
 
 const CTA = 'mt-7 inline-flex min-h-[54px] items-center justify-center rounded-full bg-forest px-9 text-[18px] font-semibold text-white hover:bg-forest-mid';
-const Big = ({ children }: { children: React.ReactNode }) => <h2 className="text-[34px] font-bold leading-[1.25] tracking-tight sm:text-[52px]">{children}</h2>;
+const STEP = 'relative flex flex-col px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))] min-[820px]:px-[6vw]';
+const CARD = 'rounded-[28px] bg-white px-6 py-5 min-[820px]:max-w-[460px] min-[820px]:bg-transparent min-[820px]:p-0';
+const CHIP = 'pointer-events-auto min-h-[44px] shrink-0 rounded-full bg-[#f3ece3] px-4 text-[15px] font-medium text-forest hover:bg-[#eadfd1]';
+const Big = ({ children, small }: { children: React.ReactNode; small?: boolean }) => <h2 className={`${small ? 'text-[clamp(25px,8.2vw,34px)]' : 'text-[34px]'} font-bold leading-[1.25] tracking-tight sm:text-[52px]`}>{children}</h2>;
 const Scene = ({ img, alt, title, flip, children }: { img: string; alt: string; title: React.ReactNode; flip?: boolean; children: React.ReactNode }) => (
   <section className="lg:grid lg:grid-cols-2 lg:items-center">
     {/* eslint-disable-next-line @next/next/no-img-element */}

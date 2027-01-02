@@ -14,12 +14,14 @@ export const WOODS = {
 } as const;
 export type Wood = keyof typeof WOODS;
 
-type View = { word: (w: string) => void; wood: (w: Wood) => Promise<void>; dispose: () => void };
+/** stand 立てて置く / lying 横に寝かせて文字を見せる / story 画面に留まり、スクロールに合わせて 回る→年輪に近づく→横になって刻む */
+type Mode = 'stand' | 'lying' | 'story';
+type View = { word: (w: string) => void; look: (yaw: number) => void; wood: (w: Wood) => Promise<void>; dispose: () => void };
 
 const load = async (wood: Wood) => { const i = new Image(); i.src = `/img/${wood}.webp`; await i.decode(); return i; };
 
-async function mount(box: HTMLElement, lying: boolean, first: Wood, onReady: () => void): Promise<View> {
-  const T = await import('three');
+async function mount(box: HTMLElement, mode: Mode, first: Wood, onReady: () => void): Promise<View> {
+  const T = await import('three'), lying = mode === 'lying', story = mode === 'story';
   let img = await load(first), current = first, text = '';
   const r = new T.WebGLRenderer({ antialias: true, alpha: true });
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -96,15 +98,44 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
   const wake = () => { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(step); };
   function step(t: number) {
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; raf = 0;
-    if (idle) goal += dt * 0.28;
-    yaw += (goal - yaw) * (still ? 1 : 1 - Math.exp(-dt * 9));
-    spin.rotation.set(0.12, yaw, 0); r.render(scene, cam);
-    if (idle || Math.abs(goal - yaw) > 0.0008) wake();
+    const spinning = idle && p < 0.05, k = still ? 1 : 1 - Math.exp(-dt * 9), to = story ? where() : 0;
+    if (spinning) goal += dt * 0.28;
+    yaw += (goal - yaw) * k; p += (to - p) * k;
+    if (story) pose(); else spin.rotation.set(0.12, yaw, 0);
+    r.render(scene, cam);
+    if (spinning || Math.abs(goal - yaw) + Math.abs(to - p) > 0.0008) wake();
   }
+
+  // story: p は 0 = 回る、1 = 年輪に近づく、2 = 横になって文字を刻む
+  let p = 0, cut = false, wide = false, room0 = { at: 0.5, part: 0.5 }, room2 = { at: 0.3, part: 0.4 };
+  const ease = (t: number) => t * t * (3 - 2 * t), mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const where = () => { const h = box.clientHeight, y = -box.parentElement!.getBoundingClientRect().top; return Math.max(0, Math.min(2, y < h * 1.65 ? y / h > 1 ? 1 : y / h : 1 + (y - h * 1.65) / (h * 0.75))); };
+  function pose() {
+    const a = ease(Math.min(1, p)), b = ease(Math.max(0, p - 1)), f = Math.tan((cam.fov * Math.PI) / 360) * 2;
+    // 進むほど正面を向く。指で回した分は、もとの向きに戻す
+    spin.rotation.set(mix(0.1, 0.05, a), mix(yaw, Math.round(goal / TURN) * TURN - 0.16, a) + b * 0.3, 0);
+    block.rotation.z = (b * Math.PI) / 2;
+    const z0 = wide ? 6.6 : Math.max(2.75 / (f * room0.part), 2.1 / (f * cam.aspect)), z2 = wide ? 6.6 : Math.max(1.5 / (f * room2.part), 2.9 / (f * cam.aspect));
+    const z = (cam.position.z = mix(mix(z0, wide ? 3.1 : 3, a), z2, b)), hh = f * z, ww = hh * cam.aspect;
+    spin.position.set(mix(mix(wide ? ww * 0.2 : 0, wide ? ww * 0.22 : 0.1, a), wide ? ww * 0.2 : 0, b), wide ? 0 : hh * mix(mix(0.5 - room0.at, 0.12, a), 0.5 - room2.at, b), 0);
+    shade.material.opacity = 1 - Math.max(a, b);
+    // 近づいた木に重ならないよう、回し方の案内は先に消す
+    parts[1].style.opacity = String(Math.max(0, 1 - a * 5)); parts[1].style.visibility = a > 0.2 ? 'hidden' : '';
+    if (cut !== p > 1.35) { cut = !cut; engrave(); }
+  }
+  // 文章と重ならないよう、空いている高さに合わせてブロックの大きさと位置を決める
+  const parts = story ? [...box.parentElement!.querySelectorAll<HTMLElement>('[data-part]')] : [];
+  const measure = () => {
+    const h = box.clientHeight, [head, foot, card] = parts, top = head.offsetTop + head.offsetHeight, low = foot.offsetTop;
+    const free = card.offsetParent!.clientHeight - card.offsetTop, gap = h - free;
+    room0 = { at: (top + low) / 2 / h, part: Math.max(0.2, (low - top) / h) };
+    room2 = { at: gap / 2 / h, part: Math.max(0.15, gap / h) };
+  };
   const size = () => {
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
     r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (story) { wide = w >= 820; measure(); return wake(); }
     const f = Math.tan((cam.fov * Math.PI) / 360) * 2;
     cam.position.z = Math.max((lying ? 1.9 : 3.0) / f, (lying ? 2.95 : 1.9) / (f * cam.aspect)) + 0.6;
     wake();
@@ -117,27 +148,29 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
   const keydown = (e: KeyboardEvent) => { const d = e.key === 'ArrowLeft' ? -0.35 : e.key === 'ArrowRight' ? 0.35 : 0; if (d) { e.preventDefault(); turn(d); } };
   box.addEventListener('pointerdown', down); box.addEventListener('pointermove', move); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up); box.addEventListener('keydown', keydown);
   document.addEventListener('visibilitychange', wake);
-  const ro = new ResizeObserver(size); ro.observe(box);
+  if (story) addEventListener('scroll', wake, { passive: true });
+  const ro = new ResizeObserver(size); [box, ...parts].forEach((e) => ro.observe(e));
   const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }); io.observe(box);
   r.domElement.className = 'absolute inset-0 h-full w-full';
   box.append(r.domElement); size(); onReady();
 
-  const engrave = () => {
+  function engrave() {
     const x = face.getContext('2d')!;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(img, 0, 0);
-    if (text.trim()) {
+    if (text.trim() && (!story || cut)) {
       x.translate(512, 1024); x.rotate(Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle';
       x.font = `700 360px ${FONT}`; x.font = `700 ${Math.min(360, (360 * 1640) / x.measureText(text).width)}px ${FONT}`;
       x.fillStyle = 'rgba(255,226,190,.55)'; x.fillText(text, 4, 5);
       x.globalCompositeOperation = 'multiply'; x.fillStyle = '#5b3015'; x.fillText(text, 0, 0); x.fillText(text, 0, 0);
     }
     front.needsUpdate = true;
-  };
+  }
   // 裏や横を向いていたら、正面を見せる
   const showFace = (at: number) => { goal = at + Math.round((goal - at) / TURN) * TURN; wake(); };
 
   return {
-    word(w) { text = w; engrave(); idle = false; showFace(-0.25); },
+    word(w) { text = w; engrave(); if (story) wake(); else { idle = false; showFace(-0.25); } },
+    look(at) { idle = false; showFace(at); },
     async wood(w) {
       current = w;
       const next = await load(w);
@@ -145,12 +178,12 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
       img = next;
       back.getContext('2d')!.drawImage(img, 0, 0); plain.needsUpdate = true;
       layUv(WOODS[w].through); grain.value = WOODS[w].through ? 1 : 0;
-      engrave(); showFace(lying ? -0.25 : -0.62);
+      engrave(); if (story) wake(); else showFace(lying ? -0.25 : -0.62);
     },
     dispose() {
       cancelAnimationFrame(raf); seen = false; ro.disconnect(); io.disconnect();
       box.removeEventListener('pointerdown', down); box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up); box.removeEventListener('keydown', keydown);
-      document.removeEventListener('visibilitychange', wake);
+      document.removeEventListener('visibilitychange', wake); removeEventListener('scroll', wake);
       geo.dispose(); shade.geometry.dispose(); shade.material.dispose(); [plain, front, shadowMap, side, faceMat, scene.environment!].forEach((x) => x.dispose()); pmrem.dispose();
       r.dispose(); r.forceContextLoss(); r.domElement.remove();
     },
@@ -158,10 +191,10 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
 }
 
 /** 画面に近づいてから3Dを読み込む。表示できない端末では、選んだ木の写真のままにする */
-export default function Block3D({ wood, word, className = '' }: { wood: Wood; word?: string; className?: string }) {
+export default function Block3D({ wood, word, story, look, className = '' }: { wood: Wood; word?: string; story?: boolean; look?: { yaw: number }; className?: string }) {
   const ref = useRef<HTMLDivElement>(null), view = useRef<View | null>(null), latest = useRef({ word, wood });
   const [ready, setReady] = useState(false);
-  const lying = word !== undefined;
+  const mode: Mode = story ? 'story' : word !== undefined ? 'lying' : 'stand', lying = mode === 'lying';
   latest.current = { word, wood };
   useEffect(() => {
     const box = ref.current!;
@@ -170,7 +203,7 @@ export default function Block3D({ wood, word, className = '' }: { wood: Wood; wo
       if (!e.isIntersecting) return;
       near.disconnect();
       const first = latest.current.wood;
-      mount(box, lying, first, () => !gone && setReady(true)).then((v) => {
+      mount(box, mode, first, () => !gone && setReady(true)).then((v) => {
         if (gone) return v.dispose();
         view.current = v;
         const now = latest.current;
@@ -180,14 +213,15 @@ export default function Block3D({ wood, word, className = '' }: { wood: Wood; wo
     }, { rootMargin: '400px' });
     near.observe(box);
     return () => { gone = true; near.disconnect(); view.current?.dispose(); view.current = null; };
-  }, [lying]);
+  }, [mode]);
   useEffect(() => { if (word !== undefined) view.current?.word(word); }, [word]);
+  useEffect(() => { if (look) view.current?.look(look.yaw); }, [look]);
   useEffect(() => { view.current?.wood(wood).catch(() => { /* 通信できないときは前の木のまま */ }); }, [wood]);
   return (
     <div ref={ref} data-3d={ready ? 'on' : 'off'} tabIndex={ready ? 0 : undefined} role={ready ? 'application' : undefined} aria-label={ready ? `${WOODS[wood].alt}の3D表示。左右の矢印キーで回せます` : undefined}
-      className={`relative touch-pan-y select-none ${ready ? 'cursor-grab active:cursor-grabbing' : ''} ${className}`}>
+      className={`${story ? 'sticky top-0 h-[100svh]' : 'relative'} touch-pan-y select-none ${ready ? 'cursor-grab active:cursor-grabbing' : ''} ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {!ready && <img src={`/img/${wood}.webp`} alt={WOODS[wood].alt} className={`absolute inset-0 m-auto rounded-lg object-contain ${lying ? 'h-[250px] rotate-90' : 'h-[82%]'}`} />}
+      {!ready && <img src={`/img/${wood}.webp`} alt={WOODS[wood].alt} className={`absolute inset-0 m-auto rounded-lg object-contain ${story ? 'h-[38%] min-[820px]:mr-[16%] min-[820px]:h-[66%]' : lying ? 'h-[250px] rotate-90' : 'h-[82%]'}`} />}
     </div>
   );
 }
