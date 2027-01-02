@@ -91,3 +91,9 @@ test('送ったあとに押した案内の受け取り先だけを、あとか�
   for (const b of [{ via: 'x' }, {}, null]) assert.equal((await api(`/api/survey/${a.id}/news`, 'POST', b, ip)).status >= 400, true);
   const n = (await all()).length; await api(`/api/survey/${crypto.randomUUID()}/news`, 'POST', { via: 'line' }, ip); assert.equal((await all()).length, n);
 });
+
+test('入口の同じ欄に編集用のパスワードを入れた人は、編集できる人と分かる', async () => {
+  const state = async (headers) => (await (await fetch(`${BASE}/api/state`, { headers })).json()).canEdit;
+  assert.equal(await state(view), false);
+  assert.equal(await state({ 'x-view-code': edit['x-edit-code'] }), true);
+});

@@ -46,7 +46,7 @@ export default function Buy() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <Link href="/shop/" className="inline-flex min-h-[44px] items-center text-[17px] text-wood-dark">‹ お店へ戻る</Link>
+      <Link href="/team/" className="inline-flex min-h-[44px] items-center text-[17px] text-wood-dark">‹ 管理者ページへ戻る</Link>
       {mode && <p role="status" className="rounded-2xl bg-wood-pale px-4 py-3 text-[15px] text-wood-dark">{MODE[mode]}</p>}
       {back && <p className="mt-3 text-[15px] text-ink-soft">支払いはしていません。内容を選び直せます。</p>}
       <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">

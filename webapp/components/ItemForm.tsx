@@ -18,7 +18,7 @@ export function useForm() {
   const [target, setTarget] = useState<FormTarget | null>(null);
   const { ensureEditor, editor } = useStore();
   return {
-    // 既にある内容は、編集コードがなくても見られる
+    // 既にある内容は、編集用のパスワードがなくても見られる
     open: (t: FormTarget) => { if (t.item || ensureEditor()) setTarget(t); },
     node: target && (!editor && target.item) ? <ReadView target={target} onClose={() => setTarget(null)} /> : target && <ItemForm key={target.item?.id ?? 'new'} target={target} onClose={() => setTarget(null)} />,
   };

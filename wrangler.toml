@@ -4,12 +4,9 @@ compatibility_date = "2024-09-23"
 # 管理画面で登録した変数を、デプロイのたびに消さない
 keep_vars = true
 
+# 定期実行は使わない（空にしておくと、前に登録した分も消える）
 [triggers]
-crons = ["17 * * * *"]
-
-# アンケートの答えを写す、Notion の表の番号（これだけでは中を見られない）
-[vars]
-NOTION_SURVEY = "449e81d5-3678-81c5-80a5-000bcfa91fca"
+crons = []
 
 [assets]
 directory = "webapp/out"
@@ -24,7 +21,6 @@ fallthrough = true
 # 既存の D1 / R2 をそのまま利用。テーブルは portal_、写真は blocky/ で分離している。
 # 秘密の値はここに書かず、Cloudflare の「変数とシークレット」に登録する:
 #   EDIT_CODE (必須・8文字以上) … 編集用のチームコード
-#   NOTION_TOKEN (任意) … Notion のインテグレーションの鍵。入れると、アンケートの答えが Notion にも届く
 #   VIEW_CODE (必須・8文字以上) … 閲覧用のコード。未設定の間は何も表示しない
 [[d1_databases]]
 binding = "DB"

@@ -40,11 +40,3 @@ CREATE TABLE IF NOT EXISTS portal_survey (
   data   TEXT NOT NULL                  -- 検証済み JSON
 );
 CREATE INDEX IF NOT EXISTS portal_survey_at ON portal_survey(at);
-
--- アンケートの答えを Notion へ送った記録。ここに無い答えが、次に送る対象になる
-CREATE TABLE IF NOT EXISTS portal_notion (
-  id   TEXT PRIMARY KEY,                -- portal_survey.id
-  page TEXT NOT NULL DEFAULT '',        -- Notion のページ番号。空は送っている途中
-  via  TEXT NOT NULL DEFAULT '',
-  at   INTEGER NOT NULL
-);

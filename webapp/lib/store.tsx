@@ -18,9 +18,11 @@ const VIEW_KEY = 'blocky-view-code';
 type Store = {
   items: Item[]; status: 'loading' | 'ready' | 'locked' | 'error'; error: string; stale: boolean; editConfigured: boolean;
   editor: Editor | null; loginOpen: boolean; toast: string;
-  setLoginOpen(v: boolean): void; login(e: Editor): Promise<void>; logout(): void; unlock(code: string): Promise<void>;
+  setLoginOpen(v: boolean): void; login(e: Editor): Promise<void>; logout(): void; 
+  /** 管理者ページに入る。編集用のパスワードなのに名前がまだのときは、入らずに 'name' を返す */
+  unlock(code: string, name?: string): Promise<'ok' | 'name'>; leave(): void;
   reload(): Promise<void>; notify(msg: string): void;
-  /** 編集できる状態なら true。まだなら編集コードの入力画面を開く */
+  /** 編集できる状態なら true。まだなら編集用パスワードの入力画面を開く */
   ensureEditor(): boolean;
   create<K extends Kind>(kind: K, data: unknown): Promise<Item<K>>;
   update<K extends Kind>(item: Item<K>, data: DataOf[K] | unknown): Promise<Item<K>>;
@@ -133,11 +135,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       items, status, error, stale, editConfigured, editor, loginOpen, toast, setLoginOpen, reload, notify: setToast,
       async login(e) { await call('/api/auth', { method: 'POST' }, e); saveEditor(e); setLoginOpen(false); setToast('編集できるようになりました'); },
       logout() { saveEditor(null); setToast('編集モードを終了しました'); },
-      async unlock(code) {
+      async unlock(code, name) {
         viewRef.current = code;
         const body = await call('/api/state').catch((e) => { viewRef.current = ''; throw e; });
+        if (body.canEdit && !name) { viewRef.current = ''; return 'name'; }
+        if (body.canEdit && name) saveEditor({ name, code });
         write(VIEW_KEY, code); setItems(body.items); setEditConfigured(body.editConfigured); loaded.current = true; setStatus('ready');
+        return 'ok';
       },
+      leave() { saveEditor(null); viewRef.current = ''; write(VIEW_KEY, null); loaded.current = false; setItems([]); setStatus('locked'); },
       ensureEditor() { if (editorRef.current) return true; setLoginOpen(true); return false; },
       async create(kind, data) {
         const { item } = await send('/api/items', 'POST', { kind, data });

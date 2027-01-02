@@ -19,12 +19,12 @@ function header(request, name) {
 
 export const editConfigured = (env) => String(env.EDIT_CODE || '').length >= MIN_CODE_LENGTH;
 
-/** 閲覧の確認を通ったあとで、編集コードを持つ人かどうかを見分ける */
-export const hasEditCode = async (request, env) => editConfigured(env) && same(header(request, 'x-edit-code'), env.EDIT_CODE);
+/** 閲覧の確認を通ったあとで、編集用のパスワードを持つ人かどうかを見分ける。入口の画面では、どちらのパスワードも同じ欄から届く */
+export const hasEditCode = async (request, env) => editConfigured(env) && same(header(request, 'x-edit-code') || header(request, 'x-view-code'), env.EDIT_CODE);
 
 /** codes のどれかに一致すれば通す。総当たり対策として失敗回数を接続元ごとに制限する。 */
 async function check(request, env, given, codes) {
-  if (!given) throw new HttpError(401, 'code_required', 'コードを入力してください');
+  if (!given) throw new HttpError(401, 'code_required', 'パスワードを入力してください');
   const ip = [...await sha(`${request.headers.get('cf-connecting-ip') || 'local'}|blocky`)].map((b) => b.toString(16).padStart(2, '0')).join('');
   const now = Date.now();
   const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM portal_auth_failures WHERE ip_hash = ? AND at > ?').bind(ip, now - WINDOW_MS).first();
@@ -34,11 +34,11 @@ async function check(request, env, given, codes) {
     env.DB.prepare('DELETE FROM portal_auth_failures WHERE at < ?').bind(now - WINDOW_MS),
     env.DB.prepare('INSERT INTO portal_auth_failures (ip_hash, at) VALUES (?, ?)').bind(ip, now),
   ]);
-  throw new HttpError(401, 'bad_code', 'コードが違います');
+  throw new HttpError(401, 'bad_code', 'パスワードが違います');
 }
 
 export async function requireEditor(request, env) {
-  if (!editConfigured(env)) throw new HttpError(503, 'edit_not_configured', `編集コード（EDIT_CODE、${MIN_CODE_LENGTH}文字以上）がサーバーに設定されていません`);
+  if (!editConfigured(env)) throw new HttpError(503, 'edit_not_configured', `編集用のパスワード（EDIT_CODE、${MIN_CODE_LENGTH}文字以上）がサーバーに設定されていません`);
   await check(request, env, header(request, 'x-edit-code'), [env.EDIT_CODE]);
   const name = header(request, 'x-editor').trim().slice(0, 50);
   if (!name) throw new HttpError(400, 'name_required', '編集者の名前を入力してください');
@@ -47,7 +47,7 @@ export async function requireEditor(request, env) {
 
 /** 閲覧にもコードを求める。設定漏れの環境（プレビュー等）で中身が見えないよう、未設定なら閉じる。 */
 export async function requireViewer(request, env) {
-  if (String(env.VIEW_CODE || '').length < MIN_CODE_LENGTH) throw new HttpError(503, 'view_not_configured', `閲覧コード（VIEW_CODE、${MIN_CODE_LENGTH}文字以上）がサーバーに設定されていないため、表示できません`);
+  if (String(env.VIEW_CODE || '').length < MIN_CODE_LENGTH) throw new HttpError(503, 'view_not_configured', `閲覧用のパスワード（VIEW_CODE、${MIN_CODE_LENGTH}文字以上）がサーバーに設定されていないため、表示できません`);
   const edit = header(request, 'x-edit-code');
   await check(request, env, edit || header(request, 'x-view-code'), [env.VIEW_CODE, editConfigured(env) ? env.EDIT_CODE : '']);
 }

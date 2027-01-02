@@ -30,14 +30,7 @@
 
 - `/` … お客さん用の販売ページ（`webapp/components/SalesPage.tsx`）。誰でも見られるので、原価や社内のメモは書かない。今は注文を受けず、アンケートへ案内する。
 - `/survey/` … アンケート。誰でも答えられる。
-- `/team/` と、そのほかのページ … メンバー用。閲覧コードが要る。
-
-### アンケートの答えを Notion へ写す
-
-答えは必ず D1 に保存し、そのあと Notion の表「アンケートの答え」へ写します（`worker/lib/notion.js`）。送れなかった分は、次の回答のときか、1時間ごとに送り直します。
-
-1. Notion でインテグレーションを作り、事業ノートのページに「接続」で追加する。
-2. その鍵を、Cloudflare のシークレットに `NOTION_TOKEN` という名前で登録する。登録するまで、Notion には何も送らない。
+- `/team/` … 管理者ページの入口。閲覧用（`VIEW_CODE`）か編集用（`EDIT_CODE`）のパスワードで入る。ロードマップ、やること、アンケートの結果などは、すべてこの中にある。
 
 ### 支払い（Stripe）
 
@@ -55,7 +48,7 @@ npm run build            # webapp/out を更新。変更と一緒にコミット
 
 保存する項目を増やすときは、`worker/lib/kinds.js`（検証）と `webapp/lib/kinds.ts`（入力フォーム）の両方に追加します。
 
-内容をまとめて更新するときは、データファイルの項目に `from`（前に配った内容。複数版なら配列）を付けます。「その他」→「データファイルを読み込む」で、人が書きかえていない欄だけが新しくなります。
+内容をまとめて更新するときは、データファイルの項目に `from`（前に配った内容。複数版なら配列）を付けます。「メニュー」→「データファイルを読み込む」で、人が書きかえていない欄だけが新しくなります。
 
 ## テスト
 
@@ -67,8 +60,6 @@ node --test worker/tests/api.test.mjs   # 別のターミナルで
 # 支払いのテストは、起動時に --var STRIPE_SECRET_KEY:sk_test_local --var STRIPE_API:http://localhost:8799 を足す
 node --test worker/tests/pay.test.mjs
 node --test worker/tests/survey.test.mjs
-# Notionのテストは、起動時に --var NOTION_TOKEN:ntn_local --var NOTION_API:http://localhost:8796 を足し、ほかのテストと分けて動かす
-node --test worker/tests/notion.test.mjs
 ```
 
 同じサーバーで10分以内に再実行すると、コード間違いの制限により失敗します。`.wrangler/` を消してやり直してください。

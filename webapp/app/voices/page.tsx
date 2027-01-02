@@ -43,12 +43,13 @@ export default function Voices() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <PageHead title="アンケートの答え">{!!list.length && <LineButtons text={summary} />}</PageHead>
+      <PageHead title="アンケート">{!!list.length && <LineButtons text={summary} />}</PageHead>
+      <a href="#share" className="btn !mt-3">アンケートのURLを見る</a>
       <ErrorText>{error}</ErrorText>
       {all === null ? !error && <p className="py-10 text-center text-ink-soft">読み込み中…</p> : <>
         <div className="chips" role="group" aria-label="どこで答えたか">{places.map(([k, l]) => <button key={k} type="button" aria-pressed={from === k} onClick={() => setFrom(k)} className={`min-h-[44px] rounded-full px-4 text-[15px] ${from === k ? 'bg-forest font-semibold text-white' : 'bg-card'}`}>{l} {all.filter((a) => at(a, k)).length}</button>)}</div>
         <dl className="num grid grid-cols-3 gap-2 text-center">{[['回答', list.length], ['欲しい', want], ['案内を希望', news]].map(([l, v]) => <div key={l} className="flex flex-col-reverse rounded-2xl bg-card py-4"><dt className="text-[13px] text-ink-soft">{l}</dt><dd className="text-[30px] font-bold leading-tight">{v}<span className="ml-0.5 text-[15px] font-medium">人</span></dd></div>)}</dl>
-        {!list.length ? <p className="panel text-center text-[15px]">まだ答えはありません。下のリンクかQRコードを見せて、答えてもらいましょう。</p> : <>
+        {!list.length ? <p className="panel text-center text-[15px]">まだ答えはありません。下のURLかQRコードを見せて、答えてもらいましょう。</p> : <>
           <Bars title="好きな木" rows={woods} total={list.length} />
           {fresh > 0 && <>
             <Bars title="欲しい気持ち" note="値段はまだ見せていません" rows={wants} total={fresh} />
@@ -57,7 +58,7 @@ export default function Voices() {
             <Bars title="贈り物で迷うもの" rows={rivals} total={fresh} />
           </>}
           <section><h2 className="mb-1 text-xl font-bold">ひとりずつの答え</h2>
-            {!s.editor && <p className="mb-3 text-[15px] text-ink-soft">名前・連絡先・刻む文字・ひとことは、編集コードを入れた人だけが見られます。<button className="btn-text ml-1" onClick={() => s.setLoginOpen(true)}>編集コードを入れる</button></p>}
+            {!s.editor && <p className="mb-3 text-[15px] text-ink-soft">名前・連絡先・刻む文字・ひとことは、編集用のパスワードで入った人だけが見られます。<button className="btn-text ml-1" onClick={() => s.setLoginOpen(true)}>編集できるようにする</button></p>}
             <ul className="group-list">{list.map((a) => <li key={a.id} className="px-4 py-3">
               <div className="flex items-baseline justify-between gap-3"><b>{a.want ? nameOf(WANT, a.want) : nameOf(INTENT, a.intent ?? '')}</b><span className="num text-[13px] text-ink-soft">{stamp(a.at)}・{sourceName(a.source)}</span></div>
               <p className="text-[15px]">{nameOf(WOOD, a.wood)} ／ {a.uses.map((u) => nameOf(OLD_USE, u)).join('・')}{a.appeals && ` ／ 惹かれた：${a.appeals.map((x) => nameOf(APPEAL, x)).join('・')}`}{a.rival && ` ／ 迷う：${nameOf(RIVAL, a.rival)}`}{(a.guess ?? a.price) !== undefined && ` ／ ${nameOf(PRICE, a.guess ?? a.price ?? '')}`}{a.word && ` ／ 刻む文字「${a.word}」`}</p>
@@ -86,6 +87,8 @@ function Share() {
   const [from, setFrom] = useState('salon');
   const [shop, setShop] = useState('');
   const [qr, setQr] = useState('');
+  // 答えを読み込んだあとに出てくる欄なので、ここへのリンクで来たときは自分で移動する
+  useEffect(() => { if (location.hash === '#share') document.getElementById('share')?.scrollIntoView(); }, []);
   const named = from === 'salon' ? shop.replace(/[^\p{L}\p{N}ー]/gu, '').slice(0, 20) : '';
   const to = named ? `salon-${named}` : from;
   useEffect(() => {
@@ -94,12 +97,13 @@ function Share() {
     return () => { live = false; };
   }, [to]);
   return (
-    <section className="panel text-center"><h2 className="text-xl font-bold">答えてもらう</h2>
+    <section id="share" className="panel scroll-mt-6 text-center"><h2 className="text-xl font-bold">アンケートのURL</h2>
       <p className="mb-4 text-[15px] text-ink-soft">見せる場所ごとに分けると、どこで人気かが分かります。</p>
       <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="見せる場所">{SOURCE.map(([k, l]) => <button key={k} type="button" aria-pressed={from === k} onClick={() => setFrom(k)} className={`min-h-[44px] rounded-full px-4 text-[15px] ${from === k ? 'bg-forest font-semibold text-white' : 'bg-white'}`}>{l}</button>)}</div>
       {from === 'salon' && <label className="mx-auto mt-4 block max-w-sm text-left text-[15px]">サロンの名前（入れると、店ごとに数えます）<input className="field mt-1" maxLength={20} placeholder="例：はな" value={shop} onChange={(e) => setShop(e.target.value)} /></label>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr && <img src={qr} alt={`${sourceName(to)}用のQRコード`} className="mx-auto mt-5 w-56 rounded-2xl" />}
+      <p className="mt-4 select-all break-all rounded-xl bg-white px-3 py-2.5 text-[15px]">{typeof window !== 'undefined' && linkFor(to)}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2"><button className="btn-main" onClick={() => copy(linkFor(to), 'リンクをコピーしました')}>リンクをコピー</button><LineButtons text={() => `木のヨガブロックを作っています。1分のアンケートに答えていただけるとうれしいです。\n${linkFor(to)}`} /><a className="btn" href={typeof window === 'undefined' ? '/survey/' : linkFor(to)} target="_blank" rel="noopener">ページを見る</a></div>
     </section>
   );

@@ -18,7 +18,7 @@ export default function Thanks() {
       <h1 className="text-[30px] font-bold leading-tight">{title}</h1>
       <p className="mt-4 text-[17px] leading-relaxed text-ink-soft">{text}</p>
       {state === 'error' && <button className="btn-main mt-6" onClick={load}>もう一度確認する</button>}
-      {state !== 'loading' && <Link href="/shop/" className="mt-6 inline-flex min-h-[44px] items-center text-[17px] text-wood-dark">お店へ戻る ›</Link>}
+      {state !== 'loading' && <Link href="/team/" className="mt-6 inline-flex min-h-[44px] items-center text-[17px] text-wood-dark">管理者ページへ戻る ›</Link>}
     </div>
   );
 }
