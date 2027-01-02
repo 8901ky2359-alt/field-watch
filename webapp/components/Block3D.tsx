@@ -16,7 +16,7 @@ export type Wood = keyof typeof WOODS;
 
 /** stand 立てて置く / lying 横に寝かせて文字を見せる / story 画面に留まり、スクロールに合わせて 回る→年輪に近づく→横になって刻む */
 type Mode = 'stand' | 'lying' | 'story';
-type View = { word: (w: string) => void; look: (yaw: number) => void; wood: (w: Wood) => Promise<void>; dispose: () => void };
+type View = { word: (w: string) => void; look: (yaw: number, size: boolean) => void; wood: (w: Wood) => Promise<void>; dispose: () => void };
 
 const load = async (wood: Wood) => { const i = new Image(); i.src = `/img/${wood}.webp`; await i.decode(); return i; };
 
@@ -93,6 +93,24 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
   const shade = new T.Mesh(new T.PlaneGeometry(lying ? 3.7 : 2.7, 1.9), new T.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }));
   shade.rotation.x = -Math.PI / 2; shade.position.y = -(lying ? W : H) / 2 - 0.1; spin.add(shade);
 
+  // 大きさの線と数字。「大きさ」を押したときだけ出す
+  const ruler = new T.Group(), ink = new T.MeshBasicMaterial({ color: 0x7d4a1a, transparent: true, opacity: 0 }), tags: InstanceType<typeof T.SpriteMaterial>[] = [];
+  const bar = (x: number, y: number, z: number, w: number, h: number, d: number) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), ink); m.position.set(x, y, z); ruler.add(m); };
+  const tag = (label: string, x: number, y: number, z: number) => {
+    const e = document.createElement('canvas'); e.width = 320; e.height = 128;
+    const t = e.getContext('2d')!; t.font = '700 84px -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif'; t.textAlign = 'center'; t.textBaseline = 'middle'; t.fillStyle = '#6f4120'; t.fillText(label, 160, 66);
+    const map = new T.CanvasTexture(e); map.colorSpace = T.SRGBColorSpace;
+    const m = new T.SpriteMaterial({ map, transparent: true, opacity: 0, depthTest: false }), s = new T.Sprite(m); s.scale.set(0.6, 0.24, 1); s.position.set(x, y, z); tags.push(m); ruler.add(s);
+  };
+  if (story) {
+    const t = 0.014, k = 0.1, left = -W / 2 - 0.13, top = H / 2 + 0.13, right = W / 2 + 0.02;
+    bar(left, 0, D / 2, t, H, t); for (const y of [-H / 2, H / 2]) bar(left, y, D / 2, k, t, t);
+    bar(0, top, D / 2, W, t, t); for (const x of [-W / 2, W / 2]) bar(x, top, D / 2, t, k, t);
+    bar(right, top, 0, t, t, D - 0.08); bar(right, top, -D / 2, t, k, t);
+    tag(`${H * 10}cm`, left - 0.35, 0, D / 2); tag(`${W * 10}cm`, 0, top + 0.16, D / 2); tag(`${D * 10}cm`, right + 0.12, top + 0.16, -0.05);
+    ruler.visible = false; spin.add(ruler);
+  }
+
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let yaw = lying ? -0.25 : -0.62, goal = yaw, idle = !still && !lying, raf = 0, last = 0, seen = true;
   const wake = () => { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(step); };
@@ -100,14 +118,14 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; raf = 0;
     const spinning = idle && p < 0.05, k = still ? 1 : 1 - Math.exp(-dt * 9), to = story ? where() : 0;
     if (spinning) goal += dt * 0.28;
-    yaw += (goal - yaw) * k; p += (to - p) * k;
+    yaw += (goal - yaw) * k; p += (to - p) * k; sized += (+sizeOn - sized) * k;
     if (story) pose(); else spin.rotation.set(0.12, yaw, 0);
     r.render(scene, cam);
-    if (spinning || Math.abs(goal - yaw) + Math.abs(to - p) > 0.0008) wake();
+    if (spinning || Math.abs(goal - yaw) + Math.abs(to - p) + Math.abs(+sizeOn - sized) > 0.0008) wake();
   }
 
   // story: p は 0 = 回る、1 = 年輪に近づく、2 = 横になって文字を刻む
-  let p = 0, cut = false, wide = false, room0 = { at: 0.5, part: 0.5 }, room2 = { at: 0.3, part: 0.4 };
+  let p = 0, sizeOn = false, sized = 0, cut = false, wide = false, room0 = { at: 0.5, part: 0.5 }, room2 = { at: 0.3, part: 0.4 };
   const ease = (t: number) => t * t * (3 - 2 * t), mix = (a: number, b: number, t: number) => a + (b - a) * t;
   const where = () => { const h = box.clientHeight, y = -box.parentElement!.getBoundingClientRect().top; return Math.max(0, Math.min(2, y < h * 1.65 ? y / h > 1 ? 1 : y / h : 1 + (y - h * 1.65) / (h * 0.75))); };
   function pose() {
@@ -115,10 +133,11 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
     // 進むほど正面を向く。指で回した分は、もとの向きに戻す
     spin.rotation.set(mix(0.1, 0.05, a), mix(yaw, Math.round(goal / TURN) * TURN - 0.16, a) + b * 0.3, 0);
     block.rotation.z = (b * Math.PI) / 2;
-    const z0 = wide ? 6.6 : Math.max(2.75 / (f * room0.part), 2.1 / (f * cam.aspect)), z2 = wide ? 6.6 : Math.max(1.5 / (f * room2.part), 2.9 / (f * cam.aspect));
+    const z0 = wide ? 6.6 + sized * 0.5 : Math.max((2.75 + sized * 0.55) / (f * room0.part), (2.1 + sized * 0.5) / (f * cam.aspect)), z2 = wide ? 6.6 : Math.max(1.5 / (f * room2.part), 2.9 / (f * cam.aspect));
     const z = (cam.position.z = mix(mix(z0, wide ? 3.1 : 3, a), z2, b)), hh = f * z, ww = hh * cam.aspect;
     spin.position.set(mix(mix(wide ? ww * 0.2 : 0, wide ? ww * 0.22 : 0.1, a), wide ? ww * 0.2 : 0, b), wide ? 0 : hh * mix(mix(0.5 - room0.at, 0.12, a), 0.5 - room2.at, b), 0);
     shade.material.opacity = 1 - Math.max(a, b);
+    const seenSize = sized * Math.max(0, 1 - a * 5); ruler.visible = seenSize > 0.01; ink.opacity = seenSize; tags.forEach((m) => { m.opacity = seenSize; });
     // 近づいた木に重ならないよう、回し方の案内は先に消す
     parts[1].style.opacity = String(Math.max(0, 1 - a * 5)); parts[1].style.visibility = a > 0.2 ? 'hidden' : '';
     if (cut !== p > 1.35) { cut = !cut; engrave(); }
@@ -170,7 +189,7 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
 
   return {
     word(w) { text = w; engrave(); if (story) wake(); else { idle = false; showFace(-0.25); } },
-    look(at) { idle = false; showFace(at); },
+    look(at, size) { idle = false; sizeOn = size; showFace(at); },
     async wood(w) {
       current = w;
       const next = await load(w);
@@ -184,6 +203,7 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
       cancelAnimationFrame(raf); seen = false; ro.disconnect(); io.disconnect();
       box.removeEventListener('pointerdown', down); box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up); box.removeEventListener('keydown', keydown);
       document.removeEventListener('visibilitychange', wake); removeEventListener('scroll', wake);
+      ruler.children.forEach((m) => { if (m instanceof T.Mesh) m.geometry.dispose(); }); ink.dispose(); tags.forEach((m) => { m.map?.dispose(); m.dispose(); });
       geo.dispose(); shade.geometry.dispose(); shade.material.dispose(); [plain, front, shadowMap, side, faceMat, scene.environment!].forEach((x) => x.dispose()); pmrem.dispose();
       r.dispose(); r.forceContextLoss(); r.domElement.remove();
     },
@@ -191,7 +211,7 @@ diffuseColor.rgb*=mix(1.,.86+.12*grain(vec2(e*90.,vP.z*3.))+.1*grain(vec2(e*24.,
 }
 
 /** 画面に近づいてから3Dを読み込む。表示できない端末では、選んだ木の写真のままにする */
-export default function Block3D({ wood, word, story, look, className = '' }: { wood: Wood; word?: string; story?: boolean; look?: { yaw: number }; className?: string }) {
+export default function Block3D({ wood, word, story, look, className = '' }: { wood: Wood; word?: string; story?: boolean; look?: { yaw: number; size?: boolean }; className?: string }) {
   const ref = useRef<HTMLDivElement>(null), view = useRef<View | null>(null), latest = useRef({ word, wood });
   const [ready, setReady] = useState(false);
   const mode: Mode = story ? 'story' : word !== undefined ? 'lying' : 'stand', lying = mode === 'lying';
@@ -215,7 +235,7 @@ export default function Block3D({ wood, word, story, look, className = '' }: { w
     return () => { gone = true; near.disconnect(); view.current?.dispose(); view.current = null; };
   }, [mode]);
   useEffect(() => { if (word !== undefined) view.current?.word(word); }, [word]);
-  useEffect(() => { if (look) view.current?.look(look.yaw); }, [look]);
+  useEffect(() => { if (look) view.current?.look(look.yaw, !!look.size); }, [look]);
   useEffect(() => { view.current?.wood(wood).catch(() => { /* 通信できないときは前の木のまま */ }); }, [wood]);
   return (
     <div ref={ref} data-3d={ready ? 'on' : 'off'} tabIndex={ready ? 0 : undefined} role={ready ? 'application' : undefined} aria-label={ready ? `${WOODS[wood].alt}の3D表示。左右の矢印キーで回せます` : undefined}

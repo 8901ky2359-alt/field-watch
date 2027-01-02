@@ -18,7 +18,7 @@ const flip = (list: string[], k: string) => (list.includes(k) ? list.filter((x) 
 export default function SurveyForm() {
   const [show, setShow] = useState<Wood>('rings');
   const [word, setWord] = useState('ありがとう');
-  const [look, setLook] = useState<{ yaw: number }>();
+  const [look, setLook] = useState<{ yaw: number; size?: boolean }>();
   const [a, setA] = useState(empty);
   const [tried, setTried] = useState(false); // 見本の文字のままなら、答えに含めない
   const typed = tried ? word.trim() : '';
@@ -95,8 +95,8 @@ export default function SurveyForm() {
               <p className="mt-1 text-[16px] text-ink-soft sm:text-lg">秋田杉の年輪のヨガブロック。</p>
             </div>
             <div data-part className="mt-auto self-center text-center min-[820px]:self-start min-[820px]:text-left">
-              <p className="text-[15px] text-ink-soft">横になぞると、回ります。</p>
-              <div className="mt-2 flex gap-2" role="group" aria-label="見る向き">{([['正面', 0], ['横', Math.PI / 2], ['うしろ', Math.PI]] as const).map(([l, yaw]) => <button key={l} type="button" onClick={() => setLook({ yaw })} className={CHIP}>{l}</button>)}</div>
+              <p aria-live="polite" className="text-[15px] text-ink-soft">{look?.size ? '長さ24 × 幅12 × 厚さ7cm（予定）' : '横になぞると、回ります。'}</p>
+              <div className="mt-2 flex gap-2" role="group" aria-label="見る向き">{([['正面', 0], ['横', Math.PI / 2], ['うしろ', Math.PI]] as const).map(([l, yaw]) => <button key={l} type="button" onClick={() => setLook({ yaw })} className={CHIP}>{l}</button>)}<button type="button" aria-pressed={!!look?.size} onClick={() => setLook({ yaw: -0.62, size: !look?.size })} className={`${CHIP} ${look?.size ? 'font-semibold ring-2 ring-inset ring-wood' : ''}`}>大きさ</button></div>
             </div>
           </section>
           <section className={`${STEP} h-[150svh] justify-end min-[820px]:pb-[12svh]`}>
@@ -183,7 +183,7 @@ function Blank() {
 const CTA = 'mt-7 inline-flex min-h-[54px] items-center justify-center rounded-full bg-forest px-9 text-[18px] font-semibold text-white hover:bg-forest-mid';
 const STEP = 'relative flex flex-col px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))] min-[820px]:px-[6vw]';
 const CARD = 'rounded-[28px] bg-white px-6 py-5 min-[820px]:max-w-[460px] min-[820px]:bg-transparent min-[820px]:p-0';
-const CHIP = 'pointer-events-auto min-h-[44px] shrink-0 rounded-full bg-[#f3ece3] px-4 text-[15px] font-medium text-forest hover:bg-[#eadfd1]';
+const CHIP = 'pointer-events-auto min-h-[44px] shrink-0 rounded-full bg-[#f3ece3] px-4 max-[359px]:px-3 text-[15px] font-medium text-forest hover:bg-[#eadfd1]';
 const Big = ({ children, small }: { children: React.ReactNode; small?: boolean }) => <h2 className={`${small ? 'text-[clamp(25px,8.2vw,34px)]' : 'text-[34px]'} font-bold leading-[1.25] tracking-tight sm:text-[52px]`}>{children}</h2>;
 const Scene = ({ img, alt, title, flip, children }: { img: string; alt: string; title: React.ReactNode; flip?: boolean; children: React.ReactNode }) => (
   <section className="lg:grid lg:grid-cols-2 lg:items-center">
