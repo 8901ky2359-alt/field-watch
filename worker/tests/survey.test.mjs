@@ -82,3 +82,12 @@ test('7つの質問の不正な答えを残さない', async () => {
   for (const d of [{ want: '6' }, { want: 5 }, { rival: 'x' }, { appeals: [] }, { appeals: ['x'] }, { uses: ['x'] }, { reason: 'x'.repeat(301) }, { reason: {} }, { contact: '' }]) assert.equal((await api('/api/survey', 'POST', fresh(d), ip)).status, 422, JSON.stringify(d));
   for (const source of ['salon-<b>', 'salon-', 'salon-' + 'あ'.repeat(21), ['salon']]) { const a = fresh({ source }); await api('/api/survey', 'POST', a, ip); assert.equal((await all()).find((x) => x.id === a.id).source, ''); }
 });
+
+test('送ったあとに押した案内の受け取り先だけを、あとから足せる', async () => {
+  const ip = { 'cf-connecting-ip': '10.0.1.5' }, a = fresh({ notify: false, contact: undefined });
+  await api('/api/survey', 'POST', a, ip);
+  assert.equal((await api(`/api/survey/${a.id}/news`, 'POST', { via: 'insta', want: '1', contact: 'x@example.com' }, ip)).status, 200);
+  const got = (await all()).find((x) => x.id === a.id); assert.deepEqual([got.via, got.want, got.contact, got.reason], ['insta', '5', '', '花子より']);
+  for (const b of [{ via: 'x' }, {}, null]) assert.equal((await api(`/api/survey/${a.id}/news`, 'POST', b, ip)).status >= 400, true);
+  const n = (await all()).length; await api(`/api/survey/${crypto.randomUUID()}/news`, 'POST', { via: 'line' }, ip); assert.equal((await all()).length, n);
+});

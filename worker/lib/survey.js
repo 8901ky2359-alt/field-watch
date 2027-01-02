@@ -26,7 +26,7 @@ const text = (v, max) => {
 
 const list = (v, allowed) => { const u = Array.isArray(v) ? [...new Set(v)] : []; return u.length && u.every((x) => allowed.includes(x)) ? u : bad(); };
 
-/** 今の7つの質問 */
+/** 今の質問 */
 function current(body) {
   if (!WOODS.includes(body.wood) || !RIVALS.includes(body.rival) || !WANTS.includes(body.want)) bad();
   return { wood: body.wood, appeals: list(body.appeals, APPEALS), uses: list(body.uses, USES), rival: body.rival, want: body.want, reason: text(body.reason, 300), word: text(body.word, 12), via: body.via === 'line' ? 'line' : '' };
@@ -66,6 +66,13 @@ export async function addAnswer(db, body, ip) {
     db.prepare('INSERT INTO portal_auth_failures (ip_hash, at) VALUES (?, ?)').bind(hash, now),
     db.prepare('INSERT OR IGNORE INTO portal_survey (id, at, source, data) VALUES (?, ?, ?, ?)').bind(body.id, new Date(now).toISOString(), SOURCES.includes(body.source) || SHOP.test(body.source) ? body.source : '', JSON.stringify(data)),
   ]);
+  return { ok: true };
+}
+
+/** 送ったあとに「案内を受け取る」を押した先。答えた本人の端末だけが id を知っている */
+export async function pickNews(db, id, body) {
+  if (body?.via !== 'line' && body?.via !== 'insta') bad();
+  await db.prepare("UPDATE portal_survey SET data = json_set(data, '$.via', ?) WHERE id = ?").bind(body.via, id).run();
   return { ok: true };
 }
 

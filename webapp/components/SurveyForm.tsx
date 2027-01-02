@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { APPEAL, LINE_URL, RIVAL, USE, WANT, WOOD } from '@/lib/survey';
+import { APPEAL, NEWS, RIVAL, USE, WANT, WOOD } from '@/lib/survey';
 import Block3D, { type Wood } from './Block3D';
 import WoodPick from './WoodPick';
 
@@ -11,7 +11,7 @@ const TELL = '世界に、ひとつの＿＿＿。好きな言葉を刻める、
 const shareUrl = () => `${location.origin}/survey/?from=sns`;
 const WORDS = ['ありがとう', 'おかえり', 'WELCOME', 'Yoga Salon'];
 const LOOK: Record<Wood, string> = { rings: '秋田杉の年輪を、そのままに。', hinoki: '木目もやわらかな、檜の一本。', clt: '板を縦横に重ねた、パズルのような模様。' };
-const empty = { wood: '', appeals: [] as string[], uses: [] as string[], rival: '', want: '', reason: '', via: '' as '' | 'line' | 'mail', name: '', contact: '', website: '' };
+const empty = { wood: '', appeals: [] as string[], uses: [] as string[], rival: '', want: '', reason: '', website: '' };
 /** 複数選べる質問。「特にない」「思いつかない」は、ほかの答えと一緒には選べない */
 const flip = (list: string[], k: string) => (list.includes(k) ? list.filter((x) => x !== k) : k === 'none' ? ['none'] : [...list.filter((x) => x !== 'none'), k]);
 
@@ -26,8 +26,9 @@ export default function SurveyForm() {
   const form = useRef<HTMLFormElement>(null);
   const [state, setState] = useState<'ask' | 'busy' | 'done'>('ask');
   const [error, setError] = useState('');
+  const [soon, setSoon] = useState(false);
   const id = useRef(''), sending = useRef(false);
-  useEffect(() => { try { if (localStorage.getItem(DONE)) setState('done'); } catch { /* 保存できない端末 */ } }, []);
+  useEffect(() => { try { const last = localStorage.getItem(DONE); if (last) { id.current = last; setState('done'); } } catch { /* 保存できない端末 */ } }, []);
   // 下に固定したボタンは、最初の画面とアンケートの間だけ出す
   useEffect(() => {
     if (state === 'done' || !form.current) return;
@@ -41,35 +42,42 @@ export default function SurveyForm() {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (sending.current) return;
-    const missing = !a.wood ? 'q1' : !a.appeals.length ? 'q2' : !a.uses.length ? 'q3' : !a.rival ? 'q4' : !a.want ? 'q5' : a.via === 'mail' && a.contact.trim().length < 3 ? 'q7' : '';
+    const missing = !a.wood ? 'q1' : !a.appeals.length ? 'q2' : !a.uses.length ? 'q3' : !a.rival ? 'q4' : !a.want ? 'q5' : '';
     if (missing) {
-      setError(missing === 'q7' ? 'ご案内を受け取る連絡先を入れてください' : `${missing.slice(1)}番の質問に、まだ答えていません`);
+      setError(`${missing.slice(1)}番の質問に、まだ答えていません`);
       document.getElementById(missing)?.scrollIntoView({ block: 'center' });
       return;
     }
     sending.current = true; setState('busy');
     id.current ||= newId(); // 送り直しても1件として数える
     try {
-      const res = await fetch('/api/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...a, notify: a.via === 'mail', word: typed, id: id.current, source: new URLSearchParams(location.search).get('from') ?? '' }) });
+      const res = await fetch('/api/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...a, word: typed, id: id.current, source: new URLSearchParams(location.search).get('from') ?? '' }) });
       const body = await res.json().catch(() => null);
-      if (!res.ok || !body?.ok) throw new Error(body?.message ?? '送れませんでした。もう一度お試しください');
-      try { localStorage.setItem(DONE, '1'); } catch { /* 保存できない端末 */ }
+      if (!res.ok || !body?.ok) throw new Error(body?.message ?? '送信できませんでした。もう一度お試しください');
+      try { localStorage.setItem(DONE, id.current); } catch { /* 保存できない端末 */ }
       setState('done'); scrollTo(0, 0);
     } catch (err) {
       setError(err instanceof TypeError ? '通信できませんでした。電波を確認して、もう一度お試しください' : (err as Error).message); setState('ask');
     } finally { sending.current = false; }
   }
 
+  // 押した人数を残してから移る。残せなくても、移動は止めない
+  const pick = (via: string) => { fetch(`/api/survey/${id.current}/news`, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ via }) }).catch(() => {}); };
+
   if (state === 'done') return (
     <main className="mx-auto flex min-h-[100svh] max-w-xl flex-col items-center justify-center px-6 py-16 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/img/lp-gift.webp" alt="「ありがとう」と刻まれたブロック" className="aspect-square w-72 rounded-3xl object-cover" />
       <h1 className="mt-4 text-[32px] font-bold leading-tight" role="status">ありがとうございます。</h1>
-      <p className="mt-4 text-[17px] text-ink-soft">いただいた声を参考に、仕上げていきます。{LINE_URL ? '下のボタンで友だちになると、販売開始をお知らせします。' : 'ご案内を希望された方には、販売が始まるときにご連絡します。'}</p>
-      {LINE_URL && <a href={LINE_URL} target="_blank" rel="noopener" className="mt-7 flex min-h-[58px] w-full max-w-sm items-center justify-center rounded-full bg-[#06A847] px-6 text-[18px] font-bold text-white">LINEで案内を受け取る</a>}
-      <p className="mt-10 text-[15px] text-ink-soft">好きそうな人がいたら、教えてください。</p>
-      <div className="mt-2 flex gap-2">{([['LINE', `https://line.me/R/share?text=${encodeURIComponent(`${TELL}\n${shareUrl()}`)}`], ['X', `https://twitter.com/intent/tweet?text=${encodeURIComponent(TELL)}&url=${encodeURIComponent(shareUrl())}`]] as const).map(([l, h]) => <a key={l} href={h} target="_blank" rel="noopener" className="inline-flex min-h-[48px] items-center rounded-full bg-card px-6 text-[16px] font-medium">{l}で教える</a>)}</div>
-      <button className="btn-text mt-8" onClick={() => { id.current = ''; setA(empty); setWord('ありがとう'); setTried(false); setState('ask'); scrollTo(0, 0); }}>別の方が答える</button>
+      <p className="mt-4 text-[17px] text-ink-soft">いただいた声を参考に、仕上げていきます。<br />販売が始まるときのご案内は、こちらから。</p>
+      <div className="mt-6 grid w-full max-w-sm gap-3">{NEWS.map(({ via, label, url, color }) => {
+        const look = `flex min-h-[58px] items-center justify-center rounded-full px-5 text-[18px] font-bold text-white ${color}`;
+        return url ? <a key={via} href={url} target="_blank" rel="noopener" onClick={() => pick(via)} className={look}>{label}</a> : <button key={via} type="button" onClick={() => setSoon(true)} className={look}>{label}</button>;
+      })}</div>
+      <p role="status" className="mt-3 text-[15px] text-ink-soft empty:hidden">{soon && 'ただいま準備中です。もう少しお待ちください。'}</p>
+      <p className="mt-9 text-[15px] text-ink-soft">好きそうな人がいたら、教えてください。</p>
+      <div className="flex gap-2">{([['LINE', `https://line.me/R/share?text=${encodeURIComponent(`${TELL}\n${shareUrl()}`)}`], ['X', `https://twitter.com/intent/tweet?text=${encodeURIComponent(TELL)}&url=${encodeURIComponent(shareUrl())}`]] as const).map(([l, h]) => <a key={l} href={h} target="_blank" rel="noopener" className="btn-text px-3">{l}で教える</a>)}</div>
+      <button className="btn-text mt-3" onClick={() => { id.current = ''; setA(empty); setWord('ありがとう'); setTried(false); setState('ask'); scrollTo(0, 0); }}>別の方が答える</button>
     </main>
   );
 
@@ -125,7 +133,7 @@ export default function SurveyForm() {
       </section>
 
       <form ref={form} id="ask" onSubmit={send} noValidate className="mx-auto max-w-xl scroll-mt-2 space-y-12 px-5 pt-16">
-        <div className="text-center"><Big>「欲しい」を、<br />聞かせてください。</Big><p className="mt-4 text-[17px] text-ink-soft">7つの質問で、1分で終わります。<br />注文ではありません。</p></div>
+        <div className="text-center"><Big>「欲しい」を、<br />聞かせてください。</Big><p className="mt-4 text-[17px] text-ink-soft">6つの質問で、1分で終わります。<br />注文ではありません。</p></div>
         <Ask n={1} title="どれが一番好きですか？">
           <div className="grid grid-cols-3 gap-2">{WOOD.map(([k, l]) => (
             <Pick key={k} name="wood" on={a.wood === k} onPick={() => set({ wood: k })} tall>
@@ -148,22 +156,10 @@ export default function SurveyForm() {
         <Ask n={6} title="そう思った理由や、ひとこと" note="書きたい方だけ">
           <textarea aria-label="理由や、ひとこと" className="field min-h-[110px]" maxLength={300} value={a.reason} onChange={(e) => set({ reason: e.target.value })} />
         </Ask>
-        <Ask n={7} title="最初の10個のご案内を、先に受け取りますか？" note="希望する方だけ">
-          <div className="grid gap-2">
-            {LINE_URL && <Pick multi name="via" on={a.via === 'line'} onPick={() => set({ via: a.via === 'line' ? '' : 'line' })}>LINEで受け取る</Pick>}
-            <Pick multi name="via" on={a.via === 'mail'} onPick={() => set({ via: a.via === 'mail' ? '' : 'mail' })}>メールかInstagramで受け取る</Pick>
-          </div>
-          {a.via === 'line' && <p className="mt-4 text-[15px] text-ink-soft">送ったあとに、LINEの友だち追加ボタンが出ます。</p>}
-          {a.via === 'mail' && <div className="mt-4 space-y-4">
-            <label className="block text-[15px]">お名前（ニックネームでも大丈夫です）<input className="field mt-1" maxLength={50} autoComplete="name" value={a.name} onChange={(e) => set({ name: e.target.value })} /></label>
-            <label className="block text-[15px]">メールアドレス、またはInstagramのアカウント<input className="field mt-1" maxLength={100} autoCapitalize="none" autoComplete="email" value={a.contact} onChange={(e) => set({ contact: e.target.value })} /></label>
-            <p className="text-[14px] text-ink-soft">名前と連絡先は、このブロックの販売のご案内だけに使います。ほかの人には渡しません。</p>
-          </div>}
-        </Ask>
         <label className="absolute -left-[9999px]" aria-hidden="true">website<input tabIndex={-1} autoComplete="off" value={a.website} onChange={(e) => set({ website: e.target.value })} /></label>
         <div>
           <p role="alert" className="mb-3 text-center text-[15px] text-alert empty:hidden">{error}</p>
-          <button className="btn-main min-h-[56px] w-full rounded-full text-[18px]" disabled={state === 'busy'}>{state === 'busy' ? '送っています…' : '送る'}</button>
+          <button className="btn-main min-h-[56px] w-full rounded-full text-[18px]" disabled={state === 'busy'}>{state === 'busy' ? '送信しています…' : 'アンケートを送信する'}</button>
           <p className="mt-4 text-center text-[13px] text-ink-soft">画像は完成イメージです。まだ販売はしていません。</p>
         </div>
       </form>

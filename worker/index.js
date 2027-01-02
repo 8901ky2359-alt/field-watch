@@ -1,7 +1,7 @@
 import { editConfigured, hasEditCode, requireEditor, requireViewer } from './lib/auth.js';
 import { HttpError, json, readJson } from './lib/http.js';
 import { checkoutResult, createCheckout, payMode } from './lib/pay.js';
-import { addAnswer, deleteAnswer, listAnswers } from './lib/survey.js';
+import { addAnswer, deleteAnswer, listAnswers, pickNews } from './lib/survey.js';
 import { createItem, deleteItem, ensureSchema, importItems, listHistory, listItems, updateItem } from './lib/store.js';
 
 const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -38,6 +38,8 @@ async function api(request, env, url) {
 
   await ensureSchema(env.DB);
   // アンケートに答えるのは、コードを持たないお客さん
+  const news = method === 'POST' && path.match(/^\/api\/survey\/([\w-]{16,64})\/news$/)?.[1];
+  if (news) return json(await pickNews(env.DB, news, await readJson(request, 200)));
   if (path === '/api/survey' && method === 'POST') return json(await addAnswer(env.DB, await readJson(request, 4_000), request.headers.get('cf-connecting-ip') || 'local'), 201);
   if (method === 'GET') {
     await requireViewer(request, env);

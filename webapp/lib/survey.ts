@@ -6,8 +6,11 @@ export const USE = [['yoga', 'ヨガ'], ['interior', '部屋に飾る'], ['gift'
 export const RIVAL = [['flower', '花'], ['food', 'お酒や食べ物'], ['name', '名入れのペンやグラス'], ['daily', 'タオルなどの日用品'], ['none', '思いつかない']] as const;
 export const WANT = [['5', '絶対欲しい'], ['4', 'たぶん欲しい'], ['3', 'どちらともいえない'], ['2', 'たぶんいらない'], ['1', 'いらない']] as const;
 export const SOURCE = [['salon', 'サロン'], ['sns', 'SNS'], ['teacher', 'ヨガの先生'], ['', 'そのほか']] as const;
-/** 公式LINEの友だち追加リンク。空の間は、LINEの選択肢とボタンを出さない */
-export const LINE_URL = process.env.NEXT_PUBLIC_LINE_URL || '';
+/** 送ったあとに出る「案内を受け取る」ボタンの行き先。空の間は、押すと「準備中」と出る */
+export const NEWS = [
+  { via: 'line', label: 'LINEで案内を受け取る', url: process.env.NEXT_PUBLIC_LINE_URL || '', color: 'bg-[#06A847]' },
+  { via: 'insta', label: 'Instagramで案内を受け取る', url: process.env.NEXT_PUBLIC_INSTA_URL || '', color: 'bg-forest' },
+] as const;
 
 // 前の質問の選択肢。届いた答えを読むためだけに残す
 export const OLD_USE = [...USE, ['stretch', 'ストレッチ'], ['other', 'その他']] as const;
@@ -23,6 +26,6 @@ export type Answer = {
   appeals?: string[]; rival?: string; want?: string; reason?: string; via?: string;
   guess?: string; price?: string; intent?: string; engrave?: string;
 };
-/** 案内を希望した人（連絡先を残したか、LINEで受け取ると答えた人） */
-export const wantsNews = (a: Answer) => a.hasContact || a.via === 'line';
+/** 案内を希望した人（「案内を受け取る」を押したか、前のページで連絡先を残した人） */
+export const wantsNews = (a: Answer) => a.hasContact || !!a.via;
 export const wantsIt = (a: Answer) => a.want === '5' || a.want === '4' || a.intent === 'yes';

@@ -62,7 +62,7 @@ export default function Voices() {
               <div className="flex items-baseline justify-between gap-3"><b>{a.want ? nameOf(WANT, a.want) : nameOf(INTENT, a.intent ?? '')}</b><span className="num text-[13px] text-ink-soft">{stamp(a.at)}・{sourceName(a.source)}</span></div>
               <p className="text-[15px]">{nameOf(WOOD, a.wood)} ／ {a.uses.map((u) => nameOf(OLD_USE, u)).join('・')}{a.appeals && ` ／ 惹かれた：${a.appeals.map((x) => nameOf(APPEAL, x)).join('・')}`}{a.rival && ` ／ 迷う：${nameOf(RIVAL, a.rival)}`}{(a.guess ?? a.price) !== undefined && ` ／ ${nameOf(PRICE, a.guess ?? a.price ?? '')}`}{a.word && ` ／ 刻む文字「${a.word}」`}</p>
               {a.reason && <p className="mt-1 whitespace-pre-wrap break-words rounded-xl bg-white px-3 py-2 text-[15px]">{a.reason}</p>}
-              <div className="flex items-center justify-between gap-3"><p className="min-w-0 break-words text-[15px] text-ink-soft">{a.contact ? <>案内先：{a.name && `${a.name}さん `}<span className="select-all">{a.contact}</span></> : a.via === 'line' ? 'LINEで案内を希望' : a.hasContact ? '案内を希望' : ''}</p>{s.editor && <button className="btn-text shrink-0 text-ink-soft" onClick={() => remove(a)}>消す</button>}</div>
+              <div className="flex items-center justify-between gap-3"><p className="min-w-0 break-words text-[15px] text-ink-soft">{a.contact ? <>案内先：{a.name && `${a.name}さん `}<span className="select-all">{a.contact}</span></> : a.via === 'line' ? 'LINEで案内を希望' : a.via === 'insta' ? 'Instagramで案内を希望' : a.hasContact ? '案内を希望' : ''}</p>{s.editor && <button className="btn-text shrink-0 text-ink-soft" onClick={() => remove(a)}>消す</button>}</div>
             </li>)}</ul>
           </section>
         </>}
