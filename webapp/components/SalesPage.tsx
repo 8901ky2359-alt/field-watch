@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PICKED } from '@/lib/survey';
 import Block3D, { type Wood } from './Block3D';
-import { Big, CTA, Scenes, Story } from './Story';
+import { Pic, Big, CTA, Scenes, Story } from './Story';
 import WoodPick from './WoodPick';
 
 // 誰でも見られる販売ページ。だれの名前で売るか・値段・安全の確認が終わるまでは、注文を受けず、案内の希望だけを受ける。
@@ -76,15 +76,13 @@ export default function SalesPage() {
         <div className="px-6 text-center"><Big>秋田の木を、<br />世界の暮らしへ。</Big><p className="mt-5 text-[17px] leading-relaxed text-ink-soft">ヨガブロックは、はじまりのひとつ。<br />こんなものも考えています。</p></div>
         <ul className="mx-auto mt-10 grid max-w-6xl gap-4 px-5 sm:grid-cols-3">{NEXT.map(([img, name, text]) => (
           <li key={img} className="overflow-hidden rounded-[28px] bg-white">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/img/${img}.webp`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
-            <div className="px-6 pb-7 pt-1"><p className="text-[13px] font-bold text-wood">考え中</p><h3 className="text-[22px] font-bold">{name}</h3><p className="mt-1 text-[16px] text-ink-soft">{text}</p></div>
+            <Pic img={img} className="aspect-[4/3]" />
+            <div className="px-6 pb-7 pt-5"><p className="text-[13px] font-bold text-wood">考え中</p><h3 className="text-[22px] font-bold">{name}</h3><p className="mt-1 text-[16px] text-ink-soft">{text}</p></div>
           </li>))}</ul>
       </section>
 
       <section className="lg:grid lg:grid-cols-2 lg:items-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/craft.webp" alt="作業台に置かれた木のブロックと、かんなくず" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+        <Pic img="craft" alt="作業台に置かれた木のブロックと、かんなくず" className="aspect-[4/3]" />
         <div className="px-6 py-16 text-center"><Big>まずは、<br />10個から。</Big><p className="mt-5 text-[17px] leading-relaxed text-ink-soft">木材屋さんと相談しながら、<br />最初の10個を準備しています。<br />みなさんの声で、仕上げます。</p></div>
       </section>
 

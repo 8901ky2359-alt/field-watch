@@ -66,14 +66,21 @@ function Blank() {
 }
 
 export const CTA = 'mt-7 inline-flex min-h-[54px] items-center justify-center rounded-full bg-forest px-9 text-[18px] font-semibold text-white hover:bg-forest-mid';
+/** 写真のように見える完成イメージ。実物の写真と間違えないよう、絵の中に書いておく */
+export const Pic = ({ img, alt = '', className, box = '' }: { img: string; alt?: string; className: string; box?: string }) => (
+  <div className={`relative ${box}`}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={`/img/${img}.webp`} alt={alt} loading="lazy" className={`w-full object-cover ${className}`} />
+    <span className="absolute bottom-3 right-3 rounded-full bg-white/80 px-2.5 text-[12px] leading-6 text-ink-soft">完成イメージ</span>
+  </div>
+);
 const STEP = 'relative flex flex-col px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))] min-[820px]:px-[6vw]';
 const CARD = 'rounded-[28px] bg-white px-6 py-5 min-[820px]:max-w-[460px] min-[820px]:bg-transparent min-[820px]:p-0';
 const CHIP = 'pointer-events-auto min-h-[44px] shrink-0 rounded-full bg-[#f3ece3] px-4 max-[359px]:px-3 text-[15px] font-medium text-forest hover:bg-[#eadfd1]';
 export const Big = ({ children, small }: { children: React.ReactNode; small?: boolean }) => <h2 className={`${small ? 'text-[clamp(25px,8.2vw,34px)]' : 'text-[34px]'} font-bold leading-[1.25] tracking-tight sm:text-[52px]`}>{children}</h2>;
 const Scene = ({ img, alt, title, flip, children }: { img: string; alt: string; title: React.ReactNode; flip?: boolean; children: React.ReactNode }) => (
   <section className="lg:grid lg:grid-cols-2 lg:items-center">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/img/${img}.webp`} alt={alt} loading="lazy" className={`aspect-[4/5] w-full object-cover ${flip ? 'lg:order-2' : ''}`} />
+    <Pic img={img} alt={alt} className="aspect-[4/5]" box={flip ? 'lg:order-2' : ''} />
     <div className="px-6 py-14 text-center"><Big>{title}</Big><p className="mt-5 text-[17px] leading-relaxed text-ink-soft">{children}</p></div>
   </section>
 );

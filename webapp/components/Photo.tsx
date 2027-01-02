@@ -1,7 +1,8 @@
-// 完成イメージ。寸法 120×70×240mm のブロックを3DCGで描いたもので、実物の写真ではない。
+// 完成イメージ。試作品の写真から取った木目と、室内を撮影した光（Poly Haven、CC0）を使った3DCGで、実物の写真ではない。
+// 花は Khronos glTF Sample Assets の GlassVaseFlowers（CC0）。block-* は、選ぶ画面で使うので前のまま。
 export const PHOTOS = {
-  hero: '杉のブロック', original: '杉のヨガブロック', signature: 'WELCOMEと刻印した杉のブロック', plain: '刻印する前の杉のブロック', duo: '2つ重ねた杉のブロック', living: '杉のスツールと小物', art: '一枚板のテーブル',
-  grain: '杉の木目', box: '箱に入った杉のブロック', yoga: '朝の光が入る部屋と、ヨガマットの上のブロック', hotel: '一枚板のテーブルと刻印入りのブロックを置いたロビー', studio: 'ブロックを並べたヨガスタジオ', craft: '工房の作業台で削られる杉', balls: 'お風呂に浮かべる杉のボール', charcoal: '皿にのせた丸い炭', 'block-rings': '秋田杉の年輪のブロック', 'block-hinoki': '檜のブロック', 'block-clt': '板を縦横に重ねたブロック',
+  hero: '杉のブロック', original: '杉のヨガブロック', signature: 'WELCOMEと刻印した杉のブロック', plain: '刻印する前の杉のブロック', duo: '2つ重ねた杉のブロック', living: '木のスツールと、重ねたブロック', art: '一枚板のテーブル',
+  grain: '杉の木目', box: '箱に入った杉のブロック', yoga: '朝の光が入る部屋と、ヨガマットの上のブロック', hotel: 'WELCOMEと刻んだブロックと、花びんを置いたテーブル', studio: 'ヨガマットの上に並べたブロック', craft: '工房の作業台で削られる杉', balls: 'お風呂に浮かべる杉のボール', charcoal: '皿にのせた丸い炭', 'block-rings': '秋田杉の年輪のブロック', 'block-hinoki': '檜のブロック', 'block-clt': '板を縦横に重ねたブロック',
 } as const;
 export type PhotoName = keyof typeof PHOTOS;
 const RULES: [RegExp, PhotoName][] = [
