@@ -41,6 +41,8 @@
   .num { font-variant-numeric: tabular-nums; }
 }
 
+@keyframes fill { from { opacity: 0; transform: translateY(.12em); } }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

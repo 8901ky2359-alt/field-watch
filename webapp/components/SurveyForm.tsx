@@ -60,7 +60,7 @@ export default function SurveyForm() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/img/lp-gift.webp" alt="「ありがとう」と刻まれたブロック" className="aspect-square w-72 rounded-3xl object-cover" />
       <h1 className="mt-4 text-[32px] font-bold leading-tight" role="status">ありがとうございます。</h1>
-      <p className="mt-4 text-[17px] text-ink-soft">いただいた声をもとに、値段と形を決めていきます。ご案内を希望された方には、販売が始まるときにご連絡します。</p>
+      <p className="mt-4 text-[17px] text-ink-soft">いただいた声を参考に、仕上げていきます。ご案内を希望された方には、販売が始まるときにご連絡します。</p>
       <button className="btn-text mt-8" onClick={() => { id.current = ''; setA(empty); setWord('ありがとう'); setTried(false); setState('ask'); scrollTo(0, 0); }}>別の方が答える</button>
     </main>
   );
@@ -72,25 +72,26 @@ export default function SurveyForm() {
         <img src="/img/lp-hero.webp" alt="朝の光が入る部屋で、ヨガマットに置かれた年輪のブロック" fetchPriority="high" className="h-[100svh] max-h-[900px] min-h-[600px] w-full object-cover object-[35%_100%] lg:order-2 lg:max-h-none" />
         <div className="absolute inset-x-0 top-0 px-6 pt-9 text-center lg:static lg:flex lg:flex-col lg:items-center lg:justify-center lg:pt-0">
           <p className="font-bold tracking-[.2em] text-forest">BLOCKY</p>
-          <h1 className="mt-6 text-[46px] font-bold leading-[1.15] tracking-tight sm:text-[72px]">森を、<br />そばに置く。</h1>
-          <p className="mt-4 text-[17px] font-medium text-[#4a4743] sm:text-xl">秋田杉の年輪をそのまま残した、<br />木のヨガブロック。</p>
-          <a href="#ask" className={CTA}>欲しいと伝える</a>
+          <h1 aria-label="世界に、ひとつの、あなたの言葉。" className="mt-5 text-[clamp(32px,10.4vw,46px)] font-bold leading-[1.3] tracking-tight lg:text-[clamp(40px,4.6vw,68px)]">世界に、ひとつの<Blank /></h1>
+          <p className="mt-3 text-[20px] font-bold text-forest sm:text-2xl">続きは、あなたが刻む。</p>
+          <p className="mt-2 text-[15px] font-medium text-[#4a4743] sm:text-lg">秋田杉の年輪のヨガブロック。</p>
+          <a href="#word" className={CTA}>言葉を入れてみる</a>
         </div>
       </section>
 
-      <section className="grid lg:grid-cols-2">
-        <div className="h-[62vw] max-h-[520px] bg-cover bg-center lg:h-auto lg:max-h-none" role="img" aria-label="試作品の年輪" style={{ backgroundImage: 'url(/img/lp-grain.webp)' }} />
-        <div className="px-6 py-16 text-center lg:py-40"><Big>同じ年輪は、<br />ふたつとない。</Big><p className="mx-auto mt-5 max-w-md text-[17px] leading-relaxed text-ink-soft">一年に、ひとすじずつ。<br />木が長い時間をかけて描いた模様です。<br />あなたに届くのは、世界にひとつです。</p></div>
-      </section>
-
-      <section className="bg-card px-5 py-16 text-center">
-        <Big>あなたの言葉を、<br />木に刻む。</Big>
+      <section id="word" className="scroll-mt-0 bg-card px-5 py-16 text-center">
+        <Big>世界に、ひとつの<span className={`block break-all text-wood ${[...word].length > 8 ? 'text-[26px] leading-[1.6] sm:text-[40px]' : ''}`}>{word.trim() ? `${word.trim()}。` : '＿＿＿。'}</span></Big>
         <p className="mt-4 text-[17px] text-ink-soft">名前でも、大切な言葉でも。<br />入れてみてください。</p>
         <Block3D wood={show} word={word} className="-mx-5 mt-2 h-[290px] sm:mx-auto sm:h-[420px] sm:max-w-3xl" />
         <label className="mx-auto mt-2 block max-w-sm text-[15px] text-ink-soft">刻む文字（12文字まで）<input className="field mt-2 min-h-[56px] text-center text-[20px] font-medium" maxLength={12} value={word} onChange={(e) => { setWord(e.target.value); setTried(true); }} /></label>
         <div className="mt-3 flex flex-wrap justify-center gap-2" role="group" aria-label="文字の例">{WORDS.map((w) => <button key={w} type="button" aria-pressed={word === w} onClick={() => { setWord(w); setTried(true); }} className={`min-h-[44px] rounded-full px-4 text-[15px] ${word === w ? 'bg-forest-pale font-semibold text-forest' : 'bg-white'}`}>{w}</button>)}</div>
         <a href="#ask" className={CTA} onClick={() => { setTried(true); set({ engrave: 'yes' }); }}>この文字で、欲しい</a>
         <p className="mt-4 text-[13px] text-ink-soft">仕上がりのイメージです。刻印は準備中です。</p>
+      </section>
+
+      <section className="grid lg:grid-cols-2">
+        <div className="h-[62vw] max-h-[520px] bg-cover bg-center lg:h-auto lg:max-h-none" role="img" aria-label="試作品の年輪" style={{ backgroundImage: 'url(/img/lp-grain.webp)' }} />
+        <div className="px-6 py-16 text-center lg:py-40"><Big>同じ年輪は、<br />ふたつとない。</Big><p className="mx-auto mt-5 max-w-md text-[17px] leading-relaxed text-ink-soft">一年に、ひとすじずつ。<br />木が長い時間をかけて描いた模様です。<br />あなたに届くのは、世界にひとつです。</p></div>
       </section>
 
       <Scene img="lp-gift" alt="「ありがとう」と刻まれたブロックと、贈り物の箱" title={<>「ありがとう」を、<br />ずっと残る形で。</>}>誕生日に。開店のお祝いに。<br />言葉ごと贈れる、木の贈り物。</Scene>
@@ -107,7 +108,7 @@ export default function SurveyForm() {
 
       <section className="bg-forest-dark px-6 py-20 text-center text-white">
         <Big>まずは、10個から。</Big>
-        <p className="mx-auto mt-5 max-w-md text-[17px] leading-relaxed text-[#e9dccd]">木材屋さんと相談しながら、<br />最初の10個を準備しています。<br />値段も形も、あなたの声で決めます。</p>
+        <p className="mx-auto mt-5 max-w-md text-[17px] leading-relaxed text-[#e9dccd]">木材屋さんと相談しながら、<br />最初の10個を準備しています。<br />あなたの声を参考に、仕上げていきます。</p>
       </section>
 
       <form ref={form} id="ask" onSubmit={send} noValidate className="mx-auto max-w-xl scroll-mt-2 space-y-12 px-5 pt-16">
@@ -149,6 +150,18 @@ export default function SurveyForm() {
       <a href="#ask" aria-hidden={asking} tabIndex={asking ? -1 : undefined} className={`fixed inset-x-5 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-[56px] max-w-sm items-center justify-center rounded-full bg-forest text-[18px] font-semibold text-white shadow-[0_6px_24px_rgb(60_36_19/.35)] transition ${asking ? 'pointer-events-none translate-y-24 opacity-0' : ''}`}>欲しいと伝える</a>
     </main>
   );
+}
+
+/** タイトルの空欄。例の言葉が順に入り、最後は空欄で止まる */
+const FILL = ['', 'ありがとう', 'おかえり', '年輪', ''];
+function Blank() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || n >= FILL.length - 1) return;
+    const t = setTimeout(() => setN(n + 1), n ? 1900 : 1200);
+    return () => clearTimeout(t);
+  }, [n]);
+  return <span className="flex items-baseline justify-center"><span key={n} className="inline-block min-h-[1.3em] min-w-[5.2em] animate-[fill_.6s_ease-out] border-b-[3px] border-wood text-wood">{FILL[n]}</span>。</span>;
 }
 
 const CTA = 'mt-7 inline-flex min-h-[54px] items-center justify-center rounded-full bg-forest px-9 text-[18px] font-semibold text-white hover:bg-forest-mid';
