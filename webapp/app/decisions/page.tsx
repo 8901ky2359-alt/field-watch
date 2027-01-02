@@ -15,7 +15,7 @@ export default function Decisions() {
   const list = all.filter((d) => !tab || d.data.status === tab);
   return (
     <>
-      <PageHead title="決めること" art="contract"><LineButtons text={() => `【BLOCKY 決めること】${day(today())}\n${all.filter((d) => d.data.status !== '決定済み').map(({ data: d }) => `□ ${d.title}（${[d.assignee || '担当未定', d.due && `${day(d.due)}まで`].filter(Boolean).join('／')}）`).join('\n')}\n\n${location.href}`} /><AddButton onClick={() => form.open({ kind: 'decision' })}>議題を追加</AddButton></PageHead>
+      <PageHead title="決めること" art="contract"><LineButtons text={() => `【決めること】${day(today())}\n${all.filter((d) => d.data.status !== '決定済み').map(({ data: d }) => `□ ${d.title}（${[d.assignee || '担当未定', d.due && `${day(d.due)}まで`].filter(Boolean).join('／')}）`).join('\n')}\n\n${location.href}`} /><AddButton onClick={() => form.open({ kind: 'decision' })}>議題を追加</AddButton></PageHead>
       <div className="chips mb-4" role="group" aria-label="状態で絞り込み">
         {['', ...DECISION_STATUSES].map((s) => <button key={s} aria-pressed={tab === s} className={tab === s ? 'btn-main px-4' : 'btn'} onClick={() => setTab(s)}>{s || 'すべて'} {all.filter((d) => !s || d.data.status === s).length}</button>)}
       </div>

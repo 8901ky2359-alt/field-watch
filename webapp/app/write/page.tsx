@@ -39,7 +39,7 @@ export default function Write() {
   const sender = from ?? editor?.name ?? '';
   // 宛先の候補: 質問の相手 → 担当者（社内向けのとき）
   const guess = about?.kind === 'question' ? about.data.to : p.inside && about && 'assignee' in about.data && partners.includes(about.data.assignee) ? about.data.assignee : '';
-  const ctx = { to: to ?? (guess && (p.inside ? partners.some((n) => guess.startsWith(n)) : true) ? guess : ''), from: sender, memo, about, brand: 'BLOCKY' };
+  const ctx = { to: to ?? (guess && (p.inside ? partners.some((n) => guess.startsWith(n)) : true) ? guess : ''), from: sender, memo, about };
   const made = mode === '文章' ? p.text(ctx) : prompt(p, ctx);
   const text = edited ?? made;
   const change = <T,>(set: (v: T) => void) => (v: T) => { set(v); setEdited(null); };

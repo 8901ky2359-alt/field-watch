@@ -35,7 +35,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-3">本文へ移動</a>
       {member && <aside className="hidden border-r border-line lg:block">
         <nav aria-label="メイン" className="sticky top-0 h-screen overflow-y-auto px-3 py-7">
-          <p className="mb-5 px-3 text-xl font-bold tracking-[.16em] text-forest">BLOCKY</p>
+          <p className="mb-5 px-3 text-xl font-bold text-forest">管理者ページ</p>
           {TABS.slice(0, 4).map(([h, l]) => side(h, l))}
           {MORE.map(([title, links]) => <div key={title} className="mt-5"><p className="mb-1 px-3 text-xs text-ink-soft">{title}</p>{links.map(([h, l]) => side(h, l))}</div>)}
         </nav>
@@ -98,8 +98,7 @@ function Unlock() {
   const [busy, setBusy] = useState(false);
   return (
     <div className="mx-auto flex min-h-[70svh] max-w-sm flex-col justify-center">
-      <p className="text-center text-xl font-bold tracking-[.22em] text-wood">BLOCKY</p>
-      <h1 className="mt-2 text-center text-[30px] font-bold leading-tight">管理者ページ</h1>
+      <h1 className="text-center text-[30px] font-bold leading-tight">管理者ページ</h1>
       <form className="mt-8 space-y-4" onSubmit={async (e) => {
         e.preventDefault(); setError(''); setBusy(true);
         try { if (await s.unlock(code.trim(), ask ? name.trim() : undefined) === 'name') setAsk(true); else return; } catch (err) { setError((err as Error).message); }
@@ -120,7 +119,7 @@ function Setup() {
   return (
     <div className="panel mx-auto max-w-lg space-y-4">
       <h1 className="text-xl font-bold">初期データを読み込む</h1>
-      <p className="text-sm">まだデータがありません。受け取った初期データのファイル（blocky-seed.json）を選ぶと、タスク・事業計画・商品などが登録され、全員の画面に表示されます。</p>
+      <p className="text-sm">まだデータがありません。受け取った初期データのファイルを選ぶと、タスク・事業計画・商品などが登録され、全員の画面に表示されます。</p>
       <ImportFile />
     </div>
   );

@@ -1,6 +1,7 @@
 import schema from '../../schema.sql';
 import { HttpError } from './http.js';
 import { diff, titleOf, validate } from './kinds.js';
+import { dropName } from './name.js';
 
 let ready = null;
 export function ensureSchema(db) {
@@ -12,7 +13,7 @@ export function ensureSchema(db) {
 }
 
 const toItem = (r) => ({
-  id: r.id, kind: r.kind, data: JSON.parse(r.data), version: r.version,
+  id: r.id, kind: r.kind, data: dropName(JSON.parse(r.data)), version: r.version,
   createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
 });
 
@@ -76,7 +77,7 @@ export async function listHistory(db, itemId, before) {
   const { results } = await db.prepare(
     `SELECT * FROM portal_history WHERE (?1 = '' OR item_id = ?1) AND id < ?2 ORDER BY id DESC LIMIT 50`
   ).bind(itemId || '', before || Number.MAX_SAFE_INTEGER).all();
-  return results.map((r) => ({ id: r.id, itemId: r.item_id, kind: r.kind, action: r.action, title: r.title, changes: JSON.parse(r.changes), by: r.by, at: r.at }));
+  return results.map((r) => ({ id: r.id, itemId: r.item_id, kind: r.kind, action: r.action, title: dropName(r.title), changes: dropName(JSON.parse(r.changes)), by: r.by, at: r.at }));
 }
 
 /**
@@ -85,13 +86,13 @@ export async function listHistory(db, itemId, before) {
  * 人が書きかえた欄はそのまま残すので、何度実行しても安全。
  */
 export async function importItems(db, items, by) {
-  if (!Array.isArray(items) || !items.length || items.length > 1000) throw new HttpError(400, 'bad_import', 'BLOCKYのデータファイルではないようです');
+  if (!Array.isArray(items) || !items.length || items.length > 1000) throw new HttpError(400, 'bad_import', 'このサイトのデータファイルではないようです');
   const seen = new Set();
   const rows = items.map((it, i) => {
     if (!it || typeof it.id !== 'string' || !/^[\w-]{1,80}$/.test(it.id) || seen.has(it.id)) throw new HttpError(422, 'invalid', `${i + 1}件目のIDが正しくありません`);
     seen.add(it.id);
     const ok = (input) => {
-      const { data, errors } = validate(it.kind, input);
+      const { data, errors } = validate(it.kind, dropName(input));
       if (errors) throw new HttpError(422, 'invalid', `${i + 1}件目（${it.id}）に誤りがあります: ${Object.entries(errors).map((e) => e.join(' ')).join('、')}`);
       return data;
     };

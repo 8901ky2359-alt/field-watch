@@ -37,7 +37,7 @@ export default function MeetingMode() {
     next: bullets(moved.map(({ data: t }) => `${t.title}（${[t.assignee || '担当未定', t.due && `${day(t.due)}まで`].filter(Boolean).join('／')}）`)),
     note: bullets([...finished.map((t) => `完了：${t.data.title}`), ...answered.map((q) => `${q.data.title} → ${q.data.answer}`)]),
   });
-  const agendaText = () => `【BLOCKY 打ち合わせの議題】${day(today())}\n\n■決めること\n${toDecide.slice(0, 5).map((d) => `□ ${d.data.title}`).join('\n') || 'なし'}\n\n■答えること\n${toAnswer.slice(0, 5).map((q) => `□ ${q.data.title}`).join('\n') || 'なし'}\n\n■確認すること\n${toDo.slice(0, 8).map((t) => `□ ${t.data.title}（${t.data.assignee || '担当未定'}）`).join('\n') || 'なし'}\n\n${location.href}`;
+  const agendaText = () => `【打ち合わせの議題】${day(today())}\n\n■決めること\n${toDecide.slice(0, 5).map((d) => `□ ${d.data.title}`).join('\n') || 'なし'}\n\n■答えること\n${toAnswer.slice(0, 5).map((q) => `□ ${q.data.title}`).join('\n') || 'なし'}\n\n■確認すること\n${toDo.slice(0, 8).map((t) => `□ ${t.data.title}（${t.data.assignee || '担当未定'}）`).join('\n') || 'なし'}\n\n${location.href}`;
 
   const STEPS = [`決める ${toDecide.length}`, `答える ${toAnswer.length}`, '確認する', 'まとめ'];
   const go = (n: number) => { setStep(n); window.scrollTo(0, 0); };

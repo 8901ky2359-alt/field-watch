@@ -99,6 +99,15 @@ test('読み込みは、人が変えた欄を残して更新する', async () =>
   assert.equal((await load(v2, [{ title: '' }])).status, 422);
 });
 
+test('前の名前は、読み出すときに外す', async () => {
+  const note = '海外で思い出すのはBLOCKY、と言われたい。BLOCKY（ブロッキー）のこと';
+  const { body: { item } } = await api('/api/items', 'POST', task({ title: 'BLOCKY DUOの写真', note }));
+  assert.equal(item.data.title, 'DUOの写真');
+  assert.equal(item.data.note, '海外で思い出すのはこのブランド、と言われたい。このブランドのこと');
+  assert.ok(!/BLOCKY|ブロッキー/.test(JSON.stringify([(await api('/api/state')).body, (await api('/api/history')).body])));
+  assert.equal((await api(`/api/items/${item.id}`, 'PUT', { data: { ...item.data, status: '完了' }, version: 1 })).status, 200);
+});
+
 test('コードの間違いが続くと一時的に止める', async () => {
   const codes = [];
   // 閲覧コードでは編集できない（1回目の間違いとして数える）

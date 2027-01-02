@@ -36,7 +36,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-4xl space-y-10">
       <header className="flex items-end justify-between gap-3">
-        <div><p className="text-[15px] font-bold tracking-[.22em] text-wood">BLOCKY</p><h1 className="text-[32px] font-bold leading-tight tracking-tight sm:text-5xl">管理者ページ</h1></div>
+        <div><h1 className="text-[32px] font-bold leading-tight tracking-tight sm:text-5xl">管理者ページ</h1></div>
         <p className="shrink-0 pb-1 text-[14px] text-ink-soft">{s.editor ? `${s.editor.name}さん・編集できます` : <button className="btn-text !text-[14px]" onClick={() => s.setLoginOpen(true)}>編集する</button>}</p>
       </header>
 

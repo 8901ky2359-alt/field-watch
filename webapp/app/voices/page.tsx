@@ -34,7 +34,7 @@ export default function Voices() {
   const woods = rows(WOOD, (a, k) => a.wood === k), wants = rows(WANT, (a, k) => a.want === k);
   const appeals = rows(APPEAL, (a, k) => !!a.appeals?.includes(k)), rivals = rows(RIVAL, (a, k) => a.rival === k), uses = rows(USE, (a, k) => !!a.want && a.uses.includes(k));
   const block = (title: string, r: [string, number][]) => ['', `■${title}`, ...r.map(([l, v]) => `・${l} ${v}人`)];
-  const summary = () => [`【BLOCKY アンケート】${from === 'all' ? '' : sourceName(from)}`, `回答 ${list.length}人／欲しい ${want}人／案内を希望 ${news}人`, ...block('好きな木', woods), ...block('欲しい気持ち', wants), ...block('惹かれたところ', appeals), ...block('使い道', uses), ...block('贈り物で迷うもの', rivals)].join('\n');
+  const summary = () => [`【アンケート】${from === 'all' ? '' : sourceName(from)}`, `回答 ${list.length}人／欲しい ${want}人／案内を希望 ${news}人`, ...block('好きな木', woods), ...block('欲しい気持ち', wants), ...block('惹かれたところ', appeals), ...block('使い道', uses), ...block('贈り物で迷うもの', rivals)].join('\n');
 
   async function remove(a: Answer) {
     if (!s.ensureEditor() || !confirm('この回答を消しますか？ 元には戻せません。')) return;

@@ -52,7 +52,7 @@ export default function Buy() {
       <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
         <Block3D wood={wood} className="-mx-4 mt-2 h-[34vh] min-h-[250px] sm:mx-0 lg:h-[60vh]" />
         <div>
-          <h1 className="text-center text-[30px] font-bold leading-tight tracking-tight lg:text-left">{product?.data.name.replace(/^BLOCKY\s*/i, '') ?? 'ブロック'}</h1>
+          <h1 className="text-center text-[30px] font-bold leading-tight tracking-tight lg:text-left">{product?.data.name ?? 'ブロック'}</h1>
           <p className="num mb-4 mt-1 text-center text-[22px] lg:text-left">{price == null ? '値段はまだ決まっていません' : <><b>{yen(price)}</b><span className="ml-2 text-[15px] text-ink-soft">1個・税込み・送料込み</span></>}</p>
           <WoodPick label="ブロックの種類" value={wood} onChange={setWood} />
           {price == null ? (

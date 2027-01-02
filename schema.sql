@@ -1,4 +1,4 @@
--- BLOCKY 事業管理ポータル (Cloudflare D1 / SQLite)
+-- 事業管理ポータル (Cloudflare D1 / SQLite)
 -- Worker が初回アクセス時に同じ内容を自動作成するため、手動実行は不要です。
 -- 旧アプリのテーブル (projects / shots) には触れません。
 

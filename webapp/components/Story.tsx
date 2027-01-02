@@ -16,7 +16,6 @@ export function Story({ wood, onWood, word, onWord, action }: { wood: Wood; onWo
       <div className="pointer-events-none relative -mt-[100svh]">
         <section className={`${STEP} h-[100svh]`}>
           <div data-part>
-            <p className="text-[18px] font-bold tracking-[.18em]">BLOCKY</p>
             <h1 aria-label="世界に、ひとつの、あなたの言葉。" className="mt-[3svh] text-[clamp(32px,10.4vw,46px)] font-bold leading-[1.25] tracking-tight min-[820px]:mt-[18svh] min-[820px]:text-[clamp(44px,5.2vw,76px)]">世界に、ひとつの<Blank /></h1>
             <p className="mt-3 text-[20px] font-bold text-forest sm:text-2xl">続きは、あなたが刻む。</p>
             <p className="mt-1 text-[16px] text-ink-soft sm:text-lg">秋田杉の年輪のヨガブロック。</p>

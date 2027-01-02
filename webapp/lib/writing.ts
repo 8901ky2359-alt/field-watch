@@ -5,7 +5,7 @@ import type { Item } from './kinds';
 // 画面に出す文章と、Claude に渡すプロンプトの型。
 // 事業データはここに書かず、共有データベースの内容を差し込む。
 export type About = Item<'task'> | Item<'decision'> | Item<'question'>;
-export type Ctx = { to: string; from: string; memo: string; about?: About; brand: string };
+export type Ctx = { to: string; from: string; memo: string; about?: About };
 export type Purpose = {
   id: string; art: ArtName; label: string; to: string; inside?: boolean; /** やること等と結び付けない */ free?: boolean;
   /** Claude への依頼内容 */ ask: string;
@@ -17,7 +17,7 @@ const due = (c: Ctx) => (c.about?.data.due ? day(c.about.data.due) : '');
 const memo = (c: Ctx, or: string) => c.memo.trim() || or;
 const who = (c: Ctx, or: string, mark = '様') => { const n = c.to.trim() || or; return /(様|さん|御中|先生)$/.test(n) ? n : /会社|（株）/.test(n) && !/\s/.test(n) ? `${n} 御中` : `${n}${mark}`; };
 const me = (c: Ctx) => c.from.trim() || '（名前）';
-const outside = (c: Ctx, body: string) => `${who(c, '（お相手の名前）')}\n\nお世話になっております。${c.brand}の${me(c)}です。\n\n${body}\n\nどうぞよろしくお願いいたします。\n\n${c.brand}\n${me(c)}`;
+const outside = (c: Ctx, body: string) => `${who(c, '（お相手の名前）')}\n\nお世話になっております。${me(c)}です。\n\n${body}\n\nどうぞよろしくお願いいたします。\n\n${me(c)}`;
 
 export const PURPOSES: Purpose[] = [
   { id: 'request', art: 'people', label: '仲間にお願いする', to: '', inside: true, ask: '仲間に用件をお願いするLINEの文章',
@@ -33,7 +33,7 @@ export const PURPOSES: Purpose[] = [
   { id: 'thanks', art: 'letter', label: 'お礼を伝える', to: '', free: true, ask: '取引先へのお礼のメール',
     text: (c) => outside(c, `このたびは${memo(c, 'ご協力いただき')}、誠にありがとうございました。\n今後とも、よい商品を一緒に作っていければ幸いです。`) },
   { id: 'sales', art: 'hotel', label: 'ホテル・お店に提案する', to: '（ホテル・お店の名前） ご担当者', free: true, ask: 'ホテルや店舗に商品を提案する、短く上品な営業メール。日本語版と英語版の両方',
-    text: (c) => `${who(c, 'ご担当者')}\n\nはじめまして。秋田の木材を使った商品を手がける、${c.brand}の${me(c)}と申します。\n\n${memo(c, '秋田杉のブロックを、貴施設のヨガや瞑想の時間、空間づくりにお使いいただけないかと思い、ご連絡いたしました。')}\n\nご興味をお持ちいただけましたら、写真と資料をお送りいたします。\nどうぞよろしくお願いいたします。\n\n${c.brand}\n${me(c)}` },
+    text: (c) => `${who(c, 'ご担当者')}\n\nはじめまして。秋田の木材を使った商品を手がけております、${me(c)}と申します。\n\n${memo(c, '秋田杉のブロックを、貴施設のヨガや瞑想の時間、空間づくりにお使いいただけないかと思い、ご連絡いたしました。')}\n\nご興味をお持ちいただけましたら、写真と資料をお送りいたします。\nどうぞよろしくお願いいたします。\n\n${me(c)}` },
   { id: 'sns', art: 'phone', label: 'SNSに投稿する', to: '', free: true, ask: 'InstagramとThreadsの投稿文を3案ずつ。最後にハッシュタグも。日本語と英語の両方',
     text: (c) => `${memo(c, '秋田の木を、世界へ。')}\n\nFrom Akita to the World.\n\n#秋田杉 #ヨガブロック #木のある暮らし #AkitaCedar #YogaBlock` },
 ];
@@ -57,7 +57,7 @@ export function prompt(p: Purpose, c: Ctx): string {
   return `あなたは、文章づくりが得意なアシスタントです。次の内容で「${p.ask}」を書いてください。
 
 【私たちについて】
-${c.brand}は、秋田の木材と職人の技術を世界へ届けるブランドです。第一弾の商品は秋田杉のヨガブロックです。
+秋田の木材と職人の技術を、世界へ届ける仕事をしています。第一弾の商品は秋田杉のヨガブロックです。ブランド名はまだ決まっていないので、書かないでください。
 
 【送る相手】${p.id === 'sns' ? 'SNSを見る人' : who(c, '（相手の名前）', p.inside ? 'さん' : '様')}
 【送る人】${me(c)}

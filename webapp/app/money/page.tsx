@@ -80,7 +80,7 @@ export default function Money() {
     try { if (saved) await store.update(saved, data); else await store.create('scenario', data); setDirty(false); store.notify('保存しました。みんなの画面にも出ます'); } catch (e) { setError((e as Error).message); }
     setBusy(false);
   }
-  const lineText = () => `【BLOCKY お金の試算】\nブロック1個\n・売値 ${yen(r.block.sales)}\n・使うお金 ${yen(r.block.maker + r.block.expenses + r.block.reserve)}\n・残る利益 ${yen(r.block.profit)}\n\n月${count(perMonth, 1)}個売れたら\n・${names.b} 月${yen(r.blockYear.b / 12)}\n・${names.a} 月${yen(r.blockYear.a / 12)}\n\n※決まった数字ではなく、試算です。\n${location.origin}/money/`;
+  const lineText = () => `【お金の試算】\nブロック1個\n・売値 ${yen(r.block.sales)}\n・使うお金 ${yen(r.block.maker + r.block.expenses + r.block.reserve)}\n・残る利益 ${yen(r.block.profit)}\n\n月${count(perMonth, 1)}個売れたら\n・${names.b} 月${yen(r.blockYear.b / 12)}\n・${names.a} 月${yen(r.blockYear.a / 12)}\n\n※決まった数字ではなく、試算です。\n${location.origin}/money/`;
 
   return (
     <div className="mx-auto max-w-5xl">

@@ -39,7 +39,7 @@ export default function Roadmap() {
   const placeOf = (i: number) => (i === now ? '現在地' : now < 0 || i < now ? '済んだこと' : isAfter(steps[i].step) ? '販売を始めたあと' : 'これからやること');
   const groups: { name: string; from: number; list: typeof steps }[] = [];
   steps.forEach((s, i) => { const name = placeOf(i), last = groups.at(-1); if (last?.name === name) last.list.push(s); else groups.push({ name, from: i, list: [s] }); });
-  const lineText = () => `【BLOCKY 販売スタートまでの流れ】\n${groups.filter((g) => g.name !== '販売を始めたあと').map((g) => `\n【${g.name}】\n${g.list.map(({ step, when, finished }, k) => `${num(g.from + k)} ${step.data.title}${when && !finished ? `（${when}）` : ''}`).join('\n')}`).join('\n')}${next ? `\n\n次にやること：${next.data.title}（${next.data.assignee || '担当なし'}）` : ''}\n\n時期はまだ案です。\n${location.origin}/roadmap/`;
+  const lineText = () => `【販売スタートまでの流れ】\n${groups.filter((g) => g.name !== '販売を始めたあと').map((g) => `\n【${g.name}】\n${g.list.map(({ step, when, finished }, k) => `${num(g.from + k)} ${step.data.title}${when && !finished ? `（${when}）` : ''}`).join('\n')}`).join('\n')}${next ? `\n\n次にやること：${next.data.title}（${next.data.assignee || '担当なし'}）` : ''}\n\n時期はまだ案です。\n${location.origin}/roadmap/`;
   const edit = (item: Item<'section'>) => <button className="btn-text ml-auto shrink-0" onClick={() => form.open({ kind: 'section', item })}>編集</button>;
 
   return (

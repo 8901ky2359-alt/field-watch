@@ -14,7 +14,7 @@ export default function Meetings() {
   const list = useItems('meeting').sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
   const form = useForm();
   const [tab, setTab] = useState(0);
-  const text = (m: Meeting) => `【BLOCKY ${m.type}】${day(m.date)} ${m.title}\n${m.participants && `参加者：${m.participants}\n`}${PARTS.filter(([k]) => m[k]).map(([k, l]) => `\n■${l}\n${m[k].replace(/^- /gm, '・')}`).join('\n')}`;
+  const text = (m: Meeting) => `【${m.type}】${day(m.date)} ${m.title}\n${m.participants && `参加者：${m.participants}\n`}${PARTS.filter(([k]) => m[k]).map(([k, l]) => `\n■${l}\n${m[k].replace(/^- /gm, '・')}`).join('\n')}`;
   return (
     <>
       <PageHead title="議事録・更新履歴" art="book">{tab === 0 && <AddButton onClick={() => form.open({ kind: 'meeting', preset: { date: today() } })}>記録を追加</AddButton>}</PageHead>

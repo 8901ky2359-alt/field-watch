@@ -9,7 +9,7 @@ import { day, stamp, today } from '@/lib/format';
 import type { Question } from '@/lib/kinds';
 import { useItems, useStore } from '@/lib/store';
 
-const text = (q: Question) => `【BLOCKY 質問】${q.to ? `${q.to}さんへ` : ''}\n${q.title}${q.body && `\n\n${q.body}`}${q.due && `\n\n${day(q.due)}までにお願いします。`}${q.answer && `\n\n■回答\n${q.answer}`}\n\n${location.origin}/questions/`;
+const text = (q: Question) => `【質問】${q.to ? `${q.to}さんへ` : ''}\n${q.title}${q.body && `\n\n${q.body}`}${q.due && `\n\n${day(q.due)}までにお願いします。`}${q.answer && `\n\n■回答\n${q.answer}`}\n\n${location.origin}/questions/`;
 
 export default function Questions() {
   const all = useItems('question');

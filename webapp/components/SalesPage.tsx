@@ -99,7 +99,7 @@ export default function SalesPage() {
         <Big>続きは、<br />あなたが刻む。</Big>
         <a href={ask} onClick={() => keep({ wood: liked, word: typed })} className="mt-8 inline-flex min-h-[56px] items-center justify-center rounded-full bg-white px-9 text-[18px] font-semibold text-forest-dark hover:bg-[#f3ece3]">{MORE_INFO}</a>
       </section>
-      <footer className="px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 text-center text-[13px] text-ink-soft"><p className="text-[16px] font-bold tracking-[.18em] text-ink">BLOCKY</p><p className="mt-2">画像は完成イメージです。まだ販売はしていません。</p></footer>
+      <footer className="px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 text-center text-[13px] text-ink-soft"><p>画像は完成イメージです。まだ販売はしていません。</p></footer>
       <a href={ask} onClick={() => keep({ wood: liked, word: typed })} aria-hidden={!bar} tabIndex={bar ? undefined : -1} className={`fixed inset-x-5 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-[56px] max-w-sm items-center justify-center rounded-full bg-forest text-[18px] font-semibold text-white shadow-[0_6px_24px_rgb(60_36_19/.35)] transition ${bar ? '' : 'pointer-events-none translate-y-24 opacity-0'}`}>{MORE_INFO}</a>
     </main>
   );

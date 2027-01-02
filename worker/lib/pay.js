@@ -1,6 +1,7 @@
 // Stripe の支払い画面（Checkout）を作る。カード番号はこのサーバーを通らない。
 // お客さんの名前・住所は Stripe だけに保存し、こちらのデータベースには入れない。
 import { HttpError } from './http.js';
+import { dropName } from './name.js';
 
 export const MAX_QUANTITY = 5;
 const bad = (message) => new HttpError(422, 'invalid', message);
@@ -43,7 +44,7 @@ export async function createCheckout(env, origin, input) {
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) throw bad(`個数は1〜${MAX_QUANTITY}個にしてください`);
   if (typeof productId !== 'string' || typeof attempt !== 'string' || !/^[\w-]{8,64}$/.test(attempt)) throw bad('注文の内容が正しくありません');
   const row = await env.DB.prepare("SELECT data FROM portal_items WHERE id = ? AND kind = 'product' AND deleted = 0").bind(productId).first();
-  const p = row && JSON.parse(row.data);
+  const p = row && dropName(JSON.parse(row.data));
   if (!p || ['停止', '売約済み'].includes(p.status)) throw new HttpError(404, 'not_found', 'この商品は、今は買えません');
   if (p.currency !== 'JPY' || !Number.isInteger(p.price) || p.price < 50 || p.price > 1_000_000) throw bad('この商品の値段（円）がまだ決まっていません');
   if (p.price !== price) throw new HttpError(409, 'price_changed', '値段が変わりました。画面を開き直してください');

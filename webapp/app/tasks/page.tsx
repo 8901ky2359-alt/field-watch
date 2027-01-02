@@ -49,7 +49,7 @@ export default function Tasks() {
   const groups = SPANS.map((name) => ({ name, items: list.filter((t) => spanOf(t) === name) })).filter((g) => g.items.length);
   const done = list.filter((t) => t.data.status === '完了').length;
 
-  const lineText = () => `【BLOCKY やること】${day(today())}\n${who === ALL ? '全員' : `${who}さん`}：${list.length}件中${done}件完了\n\n${groups.filter((g) => g.name !== '完了').map((g) => `■${g.name}\n${g.items.map(({ data: d }) => `・${d.title}（${d.assignee || '担当なし'}／${dueText(d.due)}）`).join('\n')}`).join('\n\n')}\n\n${location.origin}/tasks/`;
+  const lineText = () => `【やること】${day(today())}\n${who === ALL ? '全員' : `${who}さん`}：${list.length}件中${done}件完了\n\n${groups.filter((g) => g.name !== '完了').map((g) => `■${g.name}\n${g.items.map(({ data: d }) => `・${d.title}（${d.assignee || '担当なし'}／${dueText(d.due)}）`).join('\n')}`).join('\n\n')}\n\n${location.origin}/tasks/`;
 
   return (
     <div className="mx-auto max-w-3xl">
