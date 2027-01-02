@@ -1,15 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ENGRAVE, INTENT, PRICE, USE, WOOD } from '@/lib/survey';
+import { APPEAL, LINE_URL, RIVAL, USE, WANT, WOOD } from '@/lib/survey';
 import Block3D, { type Wood } from './Block3D';
 import WoodPick from './WoodPick';
 
 const DONE = 'blocky-survey-done';
 const newId = () => crypto.randomUUID();
+const TELL = '世界に、ひとつの＿＿＿。好きな言葉を刻める、木のヨガブロックです。';
+const shareUrl = () => `${location.origin}/survey/?from=sns`;
 const WORDS = ['ありがとう', 'おかえり', 'WELCOME'];
 const LOOK: Record<Wood, string> = { rings: '秋田杉の年輪を、そのままに。', hinoki: '木目もやわらかな、檜の一本。', clt: '板を縦横に重ねた、パズルのような模様。' };
-const empty = { engrave: '', wood: '', uses: [] as string[], guess: '', intent: '', notify: false, name: '', contact: '', website: '' };
+const empty = { wood: '', appeals: [] as string[], uses: [] as string[], rival: '', want: '', reason: '', via: '' as '' | 'line' | 'mail', name: '', contact: '', website: '' };
+/** 複数選べる質問。「特にない」「思いつかない」は、ほかの答えと一緒には選べない */
+const flip = (list: string[], k: string) => (list.includes(k) ? list.filter((x) => x !== k) : k === 'none' ? ['none'] : [...list.filter((x) => x !== 'none'), k]);
 
 export default function SurveyForm() {
   const [show, setShow] = useState<Wood>('rings');
@@ -36,16 +40,16 @@ export default function SurveyForm() {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (sending.current) return;
-    const missing = !a.wood ? 'q1' : !a.uses.length ? 'q2' : !a.guess ? 'q3' : !a.engrave ? 'q4' : !a.intent ? 'q5' : a.notify && a.contact.trim().length < 3 ? 'q6' : '';
+    const missing = !a.wood ? 'q1' : !a.appeals.length ? 'q2' : !a.uses.length ? 'q3' : !a.rival ? 'q4' : !a.want ? 'q5' : a.via === 'mail' && a.contact.trim().length < 3 ? 'q7' : '';
     if (missing) {
-      setError(missing === 'q6' ? 'ご案内を受け取る連絡先を入れてください' : `${missing.slice(1)}番の質問に、まだ答えていません`);
+      setError(missing === 'q7' ? 'ご案内を受け取る連絡先を入れてください' : `${missing.slice(1)}番の質問に、まだ答えていません`);
       document.getElementById(missing)?.scrollIntoView({ block: 'center' });
       return;
     }
     sending.current = true; setState('busy');
     id.current ||= newId(); // 送り直しても1件として数える
     try {
-      const res = await fetch('/api/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...a, word: a.engrave === 'no' ? '' : typed, id: id.current, source: new URLSearchParams(location.search).get('from') ?? '' }) });
+      const res = await fetch('/api/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...a, notify: a.via === 'mail', word: typed, id: id.current, source: new URLSearchParams(location.search).get('from') ?? '' }) });
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.ok) throw new Error(body?.message ?? '送れませんでした。もう一度お試しください');
       try { localStorage.setItem(DONE, '1'); } catch { /* 保存できない端末 */ }
@@ -60,7 +64,10 @@ export default function SurveyForm() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/img/lp-gift.webp" alt="「ありがとう」と刻まれたブロック" className="aspect-square w-72 rounded-3xl object-cover" />
       <h1 className="mt-4 text-[32px] font-bold leading-tight" role="status">ありがとうございます。</h1>
-      <p className="mt-4 text-[17px] text-ink-soft">いただいた声を参考に、仕上げていきます。ご案内を希望された方には、販売が始まるときにご連絡します。</p>
+      <p className="mt-4 text-[17px] text-ink-soft">いただいた声を参考に、仕上げていきます。{LINE_URL ? '下のボタンで友だちになると、販売開始をお知らせします。' : 'ご案内を希望された方には、販売が始まるときにご連絡します。'}</p>
+      {LINE_URL && <a href={LINE_URL} target="_blank" rel="noopener" className="mt-7 flex min-h-[58px] w-full max-w-sm items-center justify-center rounded-full bg-[#06A847] px-6 text-[18px] font-bold text-white">LINEで案内を受け取る</a>}
+      <p className="mt-10 text-[15px] text-ink-soft">好きそうな人がいたら、教えてください。</p>
+      <div className="mt-2 flex gap-2">{([['LINE', `https://line.me/R/share?text=${encodeURIComponent(`${TELL}\n${shareUrl()}`)}`], ['X', `https://twitter.com/intent/tweet?text=${encodeURIComponent(TELL)}&url=${encodeURIComponent(shareUrl())}`]] as const).map(([l, h]) => <a key={l} href={h} target="_blank" rel="noopener" className="inline-flex min-h-[48px] items-center rounded-full bg-card px-6 text-[16px] font-medium">{l}で教える</a>)}</div>
       <button className="btn-text mt-8" onClick={() => { id.current = ''; setA(empty); setWord('ありがとう'); setTried(false); setState('ask'); scrollTo(0, 0); }}>別の方が答える</button>
     </main>
   );
@@ -85,7 +92,7 @@ export default function SurveyForm() {
         <Block3D wood={show} word={word} className="-mx-5 mt-2 h-[290px] sm:mx-auto sm:h-[420px] sm:max-w-3xl" />
         <label className="mx-auto mt-2 block max-w-sm text-[15px] text-ink-soft">刻む文字（12文字まで）<input className="field mt-2 min-h-[56px] text-center text-[20px] font-medium" maxLength={12} value={word} onChange={(e) => { setWord(e.target.value); setTried(true); }} /></label>
         <div className="mt-3 flex flex-wrap justify-center gap-2" role="group" aria-label="文字の例">{WORDS.map((w) => <button key={w} type="button" aria-pressed={word === w} onClick={() => { setWord(w); setTried(true); }} className={`min-h-[44px] rounded-full px-4 text-[15px] ${word === w ? 'bg-forest-pale font-semibold text-forest' : 'bg-white'}`}>{w}</button>)}</div>
-        <a href="#ask" className={CTA} onClick={() => { setTried(true); set({ engrave: 'yes' }); }}>この文字で、欲しい</a>
+        <a href="#ask" className={CTA} onClick={() => { setTried(true); set({ appeals: a.appeals.includes('engrave') ? a.appeals : flip(a.appeals, 'engrave') }); }}>この文字で、欲しい</a>
         <p className="mt-4 text-[13px] text-ink-soft">仕上がりのイメージです。刻印は準備中です。</p>
       </section>
 
@@ -112,7 +119,7 @@ export default function SurveyForm() {
       </section>
 
       <form ref={form} id="ask" onSubmit={send} noValidate className="mx-auto max-w-xl scroll-mt-2 space-y-12 px-5 pt-16">
-        <div className="text-center"><Big>「欲しい」を、<br />聞かせてください。</Big><p className="mt-4 text-[17px] text-ink-soft">6つの質問で、1分で終わります。<br />注文ではありません。</p></div>
+        <div className="text-center"><Big>「欲しい」を、<br />聞かせてください。</Big><p className="mt-4 text-[17px] text-ink-soft">7つの質問で、1分で終わります。<br />注文ではありません。</p></div>
         <Ask n={1} title="どれが一番好きですか？">
           <div className="grid grid-cols-3 gap-2">{WOOD.map(([k, l]) => (
             <Pick key={k} name="wood" on={a.wood === k} onPick={() => set({ wood: k })} tall>
@@ -120,21 +127,28 @@ export default function SurveyForm() {
               <img src={`/img/block-${k}.webp`} alt="" className="w-full mix-blend-multiply" /><span className="block px-1 pb-3 text-[14px] leading-snug">{l}</span>
             </Pick>))}</div>
         </Ask>
-        <Ask n={2} title="何に使いたいですか？" note="いくつでも選べます">
-          <div className="grid grid-cols-2 gap-2">{USE.map(([k, l]) => <Pick key={k} multi name="uses" on={a.uses.includes(k)} onPick={() => set({ uses: a.uses.includes(k) ? a.uses.filter((x) => x !== k) : [...a.uses, k] })}>{l}</Pick>)}</div>
+        <Ask n={2} title="どこに惹かれましたか？" note={`いくつでも選べます${typed ? `。試した文字「${typed}」も一緒に送ります` : ''}`}>
+          <div className="grid grid-cols-2 gap-2">{APPEAL.map(([k, l]) => <Pick key={k} multi name="appeals" on={a.appeals.includes(k)} onPick={() => set({ appeals: flip(a.appeals, k) })}>{l}</Pick>)}</div>
         </Ask>
-        <Ask n={3} title="お店に並んでいたら、いくらだと思いますか？" note="正解はありません。見た印象で選んでください">
-          <div className="grid gap-2 sm:grid-cols-2">{PRICE.map(([k, l]) => <Pick key={k} name="guess" on={a.guess === k} onPick={() => set({ guess: k })}>{l}</Pick>)}</div>
+        <Ask n={3} title="どう使いたいですか？" note="いくつでも選べます">
+          <div className="grid grid-cols-2 gap-2">{USE.map(([k, l]) => <Pick key={k} multi name="uses" on={a.uses.includes(k)} onPick={() => set({ uses: flip(a.uses, k) })}>{l}</Pick>)}</div>
         </Ask>
-        <Ask n={4} title="刻印を入れたいですか？" note={typed ? `試した文字「${typed}」も一緒に送ります` : undefined}>
-          <div className="grid gap-2 sm:grid-cols-3">{ENGRAVE.map(([k, l]) => <Pick key={k} name="engrave" on={a.engrave === k} onPick={() => set({ engrave: k })}>{l}</Pick>)}</div>
+        <Ask n={4} title="贈り物にするなら、どれと迷いそうですか？">
+          <div className="grid grid-cols-2 gap-2">{RIVAL.map(([k, l]) => <Pick key={k} name="rival" on={a.rival === k} onPick={() => set({ rival: k })}>{l}</Pick>)}</div>
         </Ask>
-        <Ask n={5} title="販売が始まったら、買いたいですか？">
-          <div className="grid gap-2">{INTENT.map(([k, l]) => <Pick key={k} name="intent" on={a.intent === k} onPick={() => set({ intent: k })}>{l}</Pick>)}</div>
+        <Ask n={5} title="販売が始まったら、欲しいですか？">
+          <div className="grid gap-2">{WANT.map(([k, l]) => <Pick key={k} name="want" on={a.want === k} onPick={() => set({ want: k })}>{l}</Pick>)}</div>
         </Ask>
-        <Ask n={6} title="できあがったら、ご案内しますか？" note="希望する方だけ">
-          <Pick multi name="notify" on={a.notify} onPick={() => set({ notify: !a.notify })}>案内を受け取る</Pick>
-          {a.notify && <div className="mt-4 space-y-4">
+        <Ask n={6} title="そう思った理由や、ひとこと" note="書きたい方だけ">
+          <textarea aria-label="理由や、ひとこと" className="field min-h-[110px]" maxLength={300} value={a.reason} onChange={(e) => set({ reason: e.target.value })} />
+        </Ask>
+        <Ask n={7} title="最初の10個のご案内を、先に受け取りますか？" note="希望する方だけ">
+          <div className="grid gap-2">
+            {LINE_URL && <Pick multi name="via" on={a.via === 'line'} onPick={() => set({ via: a.via === 'line' ? '' : 'line' })}>LINEで受け取る</Pick>}
+            <Pick multi name="via" on={a.via === 'mail'} onPick={() => set({ via: a.via === 'mail' ? '' : 'mail' })}>メールかInstagramで受け取る</Pick>
+          </div>
+          {a.via === 'line' && <p className="mt-4 text-[15px] text-ink-soft">送ったあとに、LINEの友だち追加ボタンが出ます。</p>}
+          {a.via === 'mail' && <div className="mt-4 space-y-4">
             <label className="block text-[15px]">お名前（ニックネームでも大丈夫です）<input className="field mt-1" maxLength={50} autoComplete="name" value={a.name} onChange={(e) => set({ name: e.target.value })} /></label>
             <label className="block text-[15px]">メールアドレス、またはInstagramのアカウント<input className="field mt-1" maxLength={100} autoCapitalize="none" autoComplete="email" value={a.contact} onChange={(e) => set({ contact: e.target.value })} /></label>
             <p className="text-[14px] text-ink-soft">名前と連絡先は、このブロックの販売のご案内だけに使います。ほかの人には渡しません。</p>

@@ -3,11 +3,15 @@ import { HttpError } from './http.js';
 
 // webapp/lib/survey.ts の選択肢と合わせる
 const WOODS = ['rings', 'hinoki', 'clt'];
-const USES = ['yoga', 'stretch', 'interior', 'gift', 'other'];
+const USES = ['yoga', 'stretch', 'interior', 'gift', 'other', 'shop', 'none'];
+const APPEALS = ['rings', 'engrave', 'akita', 'gift', 'none'];
+const RIVALS = ['flower', 'food', 'name', 'daily', 'none'];
+const WANTS = ['5', '4', '3', '2', '1'];
 const PRICES = ['0', '5000', '10000', '15000', '20000', '30000'];
 const INTENTS = ['yes', 'depends', 'no'];
 const ENGRAVES = ['yes', 'depends', 'no'];
 const SOURCES = ['salon', 'sns', 'teacher'];
+const SHOP = /^salon-[\p{L}\p{N}ー]{1,20}$/u; // サロンごとのリンク（例：salon-はな）
 const WINDOW_MS = 10 * 60 * 1000;
 const PER_CONNECTION = 20; // サロンのWi-Fiなど、同じ接続から続けて答えることがある
 const MAX_TOTAL = 5000;
@@ -20,17 +24,30 @@ const text = (v, max) => {
   return s.length > max ? bad() : s;
 };
 
-export async function addAnswer(db, body, ip) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) bad();
-  if (body.website) return { ok: true }; // 人には見えない欄。埋めてくるのは自動投稿だけ
-  if (!/^[\w-]{16,64}$/.test(body.id ?? '')) bad();
-  const uses = Array.isArray(body.uses) ? [...new Set(body.uses)] : [];
-  if (!WOODS.includes(body.wood) || !PRICES.includes(body.guess ?? body.price) || !INTENTS.includes(body.intent) || !uses.length || !uses.every((u) => USES.includes(u))) bad();
+const list = (v, allowed) => { const u = Array.isArray(v) ? [...new Set(v)] : []; return u.length && u.every((x) => allowed.includes(x)) ? u : bad(); };
+
+/** 今の7つの質問 */
+function current(body) {
+  if (!WOODS.includes(body.wood) || !RIVALS.includes(body.rival) || !WANTS.includes(body.want)) bad();
+  return { wood: body.wood, appeals: list(body.appeals, APPEALS), uses: list(body.uses, USES), rival: body.rival, want: body.want, reason: text(body.reason, 300), word: text(body.word, 12), via: body.via === 'line' ? 'line' : '' };
+}
+
+/** 前のページを開いたままの人の答え（値段の印象・刻印・買いたいか） */
+function before(body) {
+  const uses = list(body.uses, USES);
+  if (!WOODS.includes(body.wood) || !PRICES.includes(body.guess ?? body.price) || !INTENTS.includes(body.intent)) bad();
   // guess は「いくらだと思うか」。price は、前のページで聞いていた「いくらまでなら買うか」
   const engrave = body.engrave ?? ''; // 前のページを開いたままの人は送ってこない
   if (engrave !== '' && !ENGRAVES.includes(engrave)) bad();
   const word = text(body.word, 12);
-  const data = { wood: body.wood, uses, ...(body.guess === undefined ? { price: body.price } : { guess: body.guess }), intent: body.intent, engrave, word: engrave === 'yes' || engrave === 'depends' ? word : '', name: '', contact: '' };
+  return { wood: body.wood, uses, ...(body.guess === undefined ? { price: body.price } : { guess: body.guess }), intent: body.intent, engrave, word: engrave === 'yes' || engrave === 'depends' ? word : '', name: '', contact: '' };
+}
+
+export async function addAnswer(db, body, ip) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) bad();
+  if (body.website) return { ok: true }; // 人には見えない欄。埋めてくるのは自動投稿だけ
+  if (!/^[\w-]{16,64}$/.test(body.id ?? '')) bad();
+  const data = body.want === undefined ? before(body) : { ...current(body), name: '', contact: '' };
   if (body.notify === true) {
     data.name = text(body.name, 50); data.contact = text(body.contact, 100);
     if (data.contact.length < 3) throw new HttpError(422, 'contact_required', 'ご案内を受け取る連絡先を入れてください');
@@ -47,7 +64,7 @@ export async function addAnswer(db, body, ip) {
   await db.batch([
     db.prepare('DELETE FROM portal_auth_failures WHERE at < ?').bind(now - WINDOW_MS),
     db.prepare('INSERT INTO portal_auth_failures (ip_hash, at) VALUES (?, ?)').bind(hash, now),
-    db.prepare('INSERT OR IGNORE INTO portal_survey (id, at, source, data) VALUES (?, ?, ?, ?)').bind(body.id, new Date(now).toISOString(), SOURCES.includes(body.source) ? body.source : '', JSON.stringify(data)),
+    db.prepare('INSERT OR IGNORE INTO portal_survey (id, at, source, data) VALUES (?, ?, ?, ?)').bind(body.id, new Date(now).toISOString(), SOURCES.includes(body.source) || SHOP.test(body.source) ? body.source : '', JSON.stringify(data)),
   ]);
   return { ok: true };
 }
@@ -55,8 +72,8 @@ export async function addAnswer(db, body, ip) {
 export async function listAnswers(db, withContact) {
   const { results } = await db.prepare('SELECT * FROM portal_survey ORDER BY at DESC, id').all();
   return results.map((r) => {
-    const { name, contact, word = '', ...rest } = JSON.parse(r.data); // 刻む文字は、本人の名前のことが多い
-    return { id: r.id, at: r.at, source: r.source, ...rest, hasContact: !!contact, ...(withContact ? { name, contact, word } : {}) };
+    const { name, contact, word = '', reason = '', ...rest } = JSON.parse(r.data); // 刻む文字やひとことには、名前が入ることがある
+    return { id: r.id, at: r.at, source: r.source, ...rest, hasContact: !!contact, ...(withContact ? { name, contact, word, reason } : {}) };
   });
 }
 

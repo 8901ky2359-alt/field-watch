@@ -6,6 +6,7 @@ const BASE = process.env.BASE_URL || 'http://localhost:8787';
 const edit = { 'x-edit-code': process.env.EDIT_CODE || 'local-test-code', 'x-editor': 'test' }, view = { 'x-view-code': process.env.VIEW_CODE || 'local-view-code' };
 const api = async (path, method = 'GET', body, headers = {}) => { const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.0.1.1', ...headers }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
 const answer = (d = {}) => ({ id: crypto.randomUUID(), wood: 'rings', uses: ['yoga'], guess: '10000', intent: 'yes', source: 'salon', notify: true, engrave: 'yes', word: '花子の木', name: '試験 花子', contact: 'a@example.com', ...d });
+const fresh = (d = {}) => ({ id: crypto.randomUUID(), wood: 'rings', appeals: ['rings', 'engrave'], uses: ['gift'], rival: 'flower', want: '5', reason: '花子より', word: '花子の木', source: 'salon-はな', notify: true, name: '試験 花子', contact: 'b@example.com', ...d });
 const all = async (h = edit) => (await api('/api/survey', 'GET', undefined, h)).body.answers;
 
 test('コードなしで答えられ、送り直しても1件', async () => {
@@ -65,4 +66,19 @@ test('同じ接続から続きすぎたら止める', async () => {
   const codes = []; for (let i = 0; i < 25; i++) codes.push((await api('/api/survey', 'POST', answer(), { 'cf-connecting-ip': '10.0.1.2' })).status);
   assert.ok(codes.includes(429)); assert.equal(codes.filter((c) => c === 201).length, 20);
   assert.equal((await api('/api/state', 'GET', undefined, { ...view, 'cf-connecting-ip': '10.0.1.2' })).status, 200);
+});
+
+test('7つの質問の答えを受け付け、ひとことと連絡先は編集コードの人だけが見られる', async () => {
+  const ip = { 'cf-connecting-ip': '10.0.1.3' }, a = fresh(), b = fresh({ notify: false, contact: undefined, via: 'line', reason: undefined });
+  for (const x of [a, b]) assert.equal((await api('/api/survey', 'POST', x, ip)).status, 201);
+  const mine = (await all()).find((x) => x.id === a.id), seen = (await all(view)).find((x) => x.id === a.id), line = (await all()).find((x) => x.id === b.id);
+  assert.deepEqual([mine.want, mine.rival, mine.appeals, mine.reason, mine.contact, mine.source], ['5', 'flower', ['rings', 'engrave'], '花子より', 'b@example.com', 'salon-はな']);
+  assert.ok(seen.hasContact && !JSON.stringify(seen).includes('花子'));
+  assert.deepEqual([line.via, line.hasContact], ['line', false]);
+});
+
+test('7つの質問の不正な答えを残さない', async () => {
+  const ip = { 'cf-connecting-ip': '10.0.1.4' };
+  for (const d of [{ want: '6' }, { want: 5 }, { rival: 'x' }, { appeals: [] }, { appeals: ['x'] }, { uses: ['x'] }, { reason: 'x'.repeat(301) }, { reason: {} }, { contact: '' }]) assert.equal((await api('/api/survey', 'POST', fresh(d), ip)).status, 422, JSON.stringify(d));
+  for (const source of ['salon-<b>', 'salon-', 'salon-' + 'あ'.repeat(21), ['salon']]) { const a = fresh({ source }); await api('/api/survey', 'POST', a, ip); assert.equal((await all()).find((x) => x.id === a.id).source, ''); }
 });
