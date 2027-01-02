@@ -5,7 +5,9 @@ export const APPEAL = [['rings', '年輪の模様'], ['engrave', '言葉を刻�
 export const USE = [['yoga', 'ヨガ'], ['interior', '部屋に飾る'], ['gift', '大切な人に贈る'], ['shop', 'お店やサロンに置く'], ['none', '思いつかない']] as const;
 export const RIVAL = [['flower', '花'], ['food', 'お酒や食べ物'], ['name', '名入れのペンやグラス'], ['daily', 'タオルなどの日用品'], ['none', '思いつかない']] as const;
 export const WANT = [['5', '絶対欲しい'], ['4', 'たぶん欲しい'], ['3', 'どちらともいえない'], ['2', 'たぶんいらない'], ['1', 'いらない']] as const;
-export const SOURCE = [['salon', 'サロン'], ['sns', 'SNS'], ['teacher', 'ヨガの先生'], ['', 'そのほか']] as const;
+export const SOURCE = [['salon', 'サロン'], ['sns', 'SNS'], ['teacher', 'ヨガの先生'], ['site', '販売ページ'], ['', 'そのほか']] as const;
+/** 販売ページで選んだ内容を、アンケートへ渡す置き場所（同じ画面の中だけ） */
+export const PICKED = 'blocky-picked';
 /** 送ったあとに出る「案内を受け取る」ボタンの行き先。空の間は、押すと「準備中」と出る */
 export const NEWS = [
   { via: 'line', label: 'LINEで案内を受け取る', url: process.env.NEXT_PUBLIC_LINE_URL || '', color: 'bg-[#06A847]' },

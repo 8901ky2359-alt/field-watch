@@ -7,7 +7,7 @@ import { useStore } from '@/lib/store';
 import { Photo } from './Photo';
 import { ErrorText, Modal } from './ui';
 
-const TABS = [['/', 'ロードマップ'], ['/tasks/', 'やること'], ['/money/', 'お金'], ['/shop/', 'お店'], ['/more/', 'その他']] as const;
+const TABS = [['/team/', 'ロードマップ'], ['/tasks/', 'やること'], ['/money/', 'お金'], ['/shop/', 'お店'], ['/more/', 'その他']] as const;
 export const MORE = [
   ['話し合う・伝える', [['/write/', '文章をつくる', 'letter'], ['/meeting/', '打ち合わせ', 'talk'], ['/decisions/', '決めること', 'contract'], ['/questions/', '質問', 'question'], ['/voices/', 'アンケートの答え', 'chart'], ['/meetings/', '議事録・更新履歴', 'book']]],
   ['商品とお金', [['/products/', '商品', 'block'], ['/flow/', 'お金と販売の流れ', 'money'], ['/simulator/', 'くわしい試算', 'chart']]],
@@ -15,7 +15,7 @@ export const MORE = [
 ] as const;
 
 const ICON: Record<string, string> = {
-  '/': 'M5 5h.01M5 12h.01M5 19h.01M10 5h10M10 12h10M10 19h10', '/tasks/': 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6', '/money/': 'M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 7l3.5 5 3.5-5M12 12v5.5M9 12.5h6M9 15h6',
+  '/team/': 'M5 5h.01M5 12h.01M5 19h.01M10 5h10M10 12h10M10 19h10', '/tasks/': 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6', '/money/': 'M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 7l3.5 5 3.5-5M12 12v5.5M9 12.5h6M9 15h6',
   '/shop/': 'M5 8h14l1 13H4zM8.5 8V7a3.5 3.5 0 017 0v1', '/more/': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
 };
 

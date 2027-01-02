@@ -1,5 +1,6 @@
 import { editConfigured, hasEditCode, requireEditor, requireViewer } from './lib/auth.js';
 import { HttpError, json, readJson } from './lib/http.js';
+import { syncNotion, trashNotion } from './lib/notion.js';
 import { checkoutResult, createCheckout, payMode } from './lib/pay.js';
 import { addAnswer, deleteAnswer, listAnswers, pickNews } from './lib/survey.js';
 import { createItem, deleteItem, ensureSchema, importItems, listHistory, listItems, updateItem } from './lib/store.js';
@@ -31,7 +32,7 @@ async function putImage(request, env) {
   return json({ key }, 201);
 }
 
-async function api(request, env, url) {
+async function api(request, env, url, ctx) {
   const path = url.pathname.replace(/\/$/, '');
   const { method } = request;
   if (path === '/api/image' && method === 'GET') return getImage(url, env);
@@ -39,8 +40,9 @@ async function api(request, env, url) {
   await ensureSchema(env.DB);
   // アンケートに答えるのは、コードを持たないお客さん
   const news = method === 'POST' && path.match(/^\/api\/survey\/([\w-]{16,64})\/news$/)?.[1];
-  if (news) return json(await pickNews(env.DB, news, await readJson(request, 200)));
-  if (path === '/api/survey' && method === 'POST') return json(await addAnswer(env.DB, await readJson(request, 4_000), request.headers.get('cf-connecting-ip') || 'local'), 201);
+  const copied = (r) => { ctx.waitUntil(syncNotion(env).catch((e) => console.error(e))); return r; }; // お客さんを待たせない
+  if (news) return copied(json(await pickNews(env.DB, news, await readJson(request, 200))));
+  if (path === '/api/survey' && method === 'POST') return copied(json(await addAnswer(env.DB, await readJson(request, 4_000), request.headers.get('cf-connecting-ip') || 'local'), 201));
   if (method === 'GET') {
     await requireViewer(request, env);
     if (path === '/api/state') return json({ items: await listItems(env.DB), editConfigured: editConfigured(env) });
@@ -74,20 +76,22 @@ async function api(request, env, url) {
     return json({ ok: true });
   }
   const answer = path.match(/^\/api\/survey\/([\w-]{16,64})$/)?.[1];
-  if (answer && method === 'DELETE') { await deleteAnswer(env.DB, answer); return json({ ok: true }); }
+  if (answer && method === 'DELETE') { await trashNotion(env, answer); await deleteAnswer(env.DB, answer); return json({ ok: true }); }
   throw new HttpError(404, 'not_found', '見つかりません');
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
-      return await api(request, env, url);
+      return await api(request, env, url, ctx);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.code, message: e.message, ...e.extra }, e.status);
       console.error(e);
       return json({ error: 'internal', message: 'サーバーでエラーが起きました。少し待ってからやり直してください' }, 500);
     }
   },
+  // 送れなかったアンケートの答えを、1時間ごとに送り直す
+  async scheduled(event, env) { await ensureSchema(env.DB); await syncNotion(env); },
 };

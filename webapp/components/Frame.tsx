@@ -6,5 +6,6 @@ import Shell from './Shell';
 
 /** お客さん用のページには、メンバー用のメニューも閲覧コードの画面も出さない */
 export default function Frame({ children }: { children: React.ReactNode }) {
-  return usePathname().startsWith('/survey') ? <>{children}</> : <StoreProvider><Shell>{children}</Shell></StoreProvider>;
+  const path = usePathname();
+  return path === '/' || path.startsWith('/survey') ? <>{children}</> : <StoreProvider><Shell>{children}</Shell></StoreProvider>;
 }
